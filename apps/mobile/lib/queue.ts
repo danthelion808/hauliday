@@ -76,6 +76,13 @@ export async function flush(): Promise<{ synced: number; remaining: number }> {
   const items = await readQueue();
   if (items.length === 0) return { synced: 0, remaining: 0 };
 
+  // RLS only accepts human rows stamped with the caller's own id
+  // (observer_id = auth.uid()). No session yet (still offline, anon sign-in
+  // pending) → nothing can sync; leave the queue as it is.
+  const { data: auth } = await supabase.auth.getSession();
+  const observerId = auth.session?.user?.id ?? null;
+  if (!observerId) return { synced: 0, remaining: items.length };
+
   const stillPending: PendingObservation[] = [];
   let synced = 0;
 
@@ -150,6 +157,7 @@ export async function flush(): Promise<{ synced: number; remaining: number }> {
       currency: it.currency,
       tax_inclusive: it.taxInclusive,
       locality: it.locality ?? null,
+      observer_id: observerId,
       source: 'human',
       observed_on: it.observedOn,
     });
