@@ -4,7 +4,6 @@ import {
   View,
   Pressable,
   TextInput,
-  StyleSheet,
   ScrollView,
   KeyboardAvoidingView,
   Platform,
@@ -16,10 +15,12 @@ import { useTrip } from '../lib/trip';
 import { listRetailers, type RetailerOption, type Channel } from '../lib/catalog';
 import { captureObservation } from '../lib/observations';
 import { placesEnabled, placesAutocomplete, placeDetails, type PlaceSuggestion, type PlaceDetail } from '../lib/places';
-import { Button } from '../lib/ui';
-import { theme } from '../lib/theme';
+import { Button, Segmented, SelectRow, Icon } from '../lib/ui';
+import { useTokens, makeStyles, fonts, type, radius } from '../lib/theme';
 
 export default function Submit() {
+  const t = useTokens();
+  const styles = useStyles();
   const { session, clear } = useCapture();
   const { shopping: dest } = useTrip(); // the market you're shopping in (home or abroad)
   const [retailers, setRetailers] = useState<RetailerOption[]>([]);
@@ -123,13 +124,14 @@ export default function Submit() {
         <Text style={styles.sub}>Your price helps the next traveller. Online and in-store stay separate.</Text>
 
         <View style={styles.channelRow}>
-          {(['in_store', 'online'] as Channel[]).map((c) => (
-            <Pressable key={c} style={[styles.chip, channel === c && styles.chipSel]} onPress={() => setChannel(c)}>
-              <Text style={[styles.chipText, channel === c && styles.chipTextSel]}>
-                {c === 'in_store' ? 'In-store' : 'Online'}
-              </Text>
-            </Pressable>
-          ))}
+          <Segmented<Channel>
+            options={[
+              { value: 'in_store', label: 'In-store' },
+              { value: 'online', label: 'Online' },
+            ]}
+            value={channel}
+            onChange={setChannel}
+          />
         </View>
 
         <ScrollView style={styles.list} contentContainerStyle={{ gap: 10, paddingBottom: 8 }} keyboardShouldPersistTaps="handled">
@@ -139,9 +141,9 @@ export default function Submit() {
           ) : (
             <>
               {retailers.map((r) => (
-                <Pressable
+                <SelectRow
                   key={r.id}
-                  style={[styles.row, retailerId === r.id && styles.rowSel]}
+                  selected={retailerId === r.id}
                   onPress={() => {
                     setRetailerId(r.id);
                     setRetailerName('');
@@ -149,8 +151,7 @@ export default function Submit() {
                   }}
                 >
                   <Text style={styles.rowName}>{r.name}</Text>
-                  {retailerId === r.id && <Text style={styles.tick}>✓</Text>}
-                </Pressable>
+                </SelectRow>
               ))}
 
               {retailers.length === 0 && (
@@ -166,7 +167,7 @@ export default function Submit() {
                     setRetailerId(null);
                   }}
                   placeholder={`Store chain, e.g. ${dest.code === 'TH' ? 'Boots' : 'Watsons'}`}
-                  placeholderTextColor={theme.slate}
+                  placeholderTextColor={t.ink3}
                   autoFocus={addingRetailer}
                 />
               ) : (
@@ -183,6 +184,7 @@ export default function Submit() {
 
               {place ? (
                 <View style={styles.placeCard}>
+                  <Icon name="map-pin" size={18} color={t.onHeroTint} />
                   <View style={{ flex: 1 }}>
                     <Text style={styles.placeName}>{place.name}</Text>
                     {place.address ? <Text style={styles.placeAddr}>{place.address}</Text> : null}
@@ -198,7 +200,7 @@ export default function Submit() {
                     value={query}
                     onChangeText={setQuery}
                     placeholder={`Search a store in ${dest.name}…`}
-                    placeholderTextColor={theme.slate}
+                    placeholderTextColor={t.ink3}
                   />
                   {suggestions.map((s) => (
                     <Pressable key={s.placeId} style={styles.sugRow} onPress={() => void pick(s.placeId)}>
@@ -212,8 +214,8 @@ export default function Submit() {
                 </>
               ) : (
                 <>
-                  <TextInput style={styles.input} value={storeName} onChangeText={setStoreName} placeholder="e.g. Matsukiyo Shibuya" placeholderTextColor={theme.slate} />
-                  <TextInput style={styles.input} value={storeArea} onChangeText={setStoreArea} placeholder="Area / neighbourhood" placeholderTextColor={theme.slate} />
+                  <TextInput style={styles.input} value={storeName} onChangeText={setStoreName} placeholder="e.g. Matsukiyo Shibuya" placeholderTextColor={t.ink3} />
+                  <TextInput style={styles.input} value={storeArea} onChangeText={setStoreArea} placeholder="Area / neighbourhood" placeholderTextColor={t.ink3} />
                   {placesEnabled() && (
                     <Pressable onPress={() => setManual(false)} hitSlop={8}>
                       <Text style={styles.link}>Search Maps instead</Text>
@@ -234,32 +236,33 @@ export default function Submit() {
   );
 }
 
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: theme.bg, paddingHorizontal: 24, paddingTop: 8 },
+const useStyles = makeStyles((t) => ({
+  screen: { flex: 1, backgroundColor: t.paper, paddingHorizontal: 20, paddingTop: 8 },
   flex: { flex: 1 },
-  title: { fontSize: 24, fontWeight: '800', color: theme.ink },
-  sub: { fontSize: 14, color: theme.slate, marginTop: 6, marginBottom: 14 },
-  channelRow: { flexDirection: 'row', gap: 10, marginBottom: 14 },
-  chip: { borderWidth: 1, borderColor: theme.line, borderRadius: 20, paddingHorizontal: 16, paddingVertical: 11, backgroundColor: theme.white },
-  chipSel: { borderColor: theme.coral, backgroundColor: '#FDECEE' },
-  chipText: { fontSize: 13, fontWeight: '600', color: theme.slate },
-  chipTextSel: { color: theme.coral },
+  title: { ...type.title, color: t.ink },
+  sub: { ...type.body, color: t.ink3, marginTop: 6, marginBottom: 14 },
+  channelRow: { marginBottom: 14 },
   list: { flex: 1 },
-  label: { fontSize: 12, fontWeight: '700', color: theme.slate, textTransform: 'uppercase', letterSpacing: 0.5 },
-  note: { fontSize: 14, color: theme.slate, lineHeight: 21, paddingVertical: 8 },
-  row: { flexDirection: 'row', alignItems: 'center', backgroundColor: theme.white, borderWidth: 1, borderColor: theme.line, borderRadius: 12, padding: 14 },
-  rowSel: { borderColor: theme.coral },
-  rowName: { fontSize: 15, fontWeight: '600', color: theme.ink },
-  tick: { marginLeft: 'auto', color: theme.green, fontWeight: '800' },
-  storeBlock: { gap: 8, marginTop: 8 },
-  input: { borderWidth: 1, borderColor: theme.line, borderRadius: 11, paddingHorizontal: 12, paddingVertical: 12, fontSize: 15, backgroundColor: theme.white, color: theme.ink },
-  sugRow: { backgroundColor: theme.white, borderWidth: 1, borderColor: theme.line, borderRadius: 11, padding: 12 },
-  sugName: { fontSize: 14, fontWeight: '600', color: theme.ink },
-  sugAddr: { fontSize: 12, color: theme.slate, marginTop: 2 },
-  placeCard: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#FDECEE', borderWidth: 1, borderColor: theme.coral, borderRadius: 12, padding: 12 },
-  placeName: { fontSize: 15, fontWeight: '700', color: theme.ink },
-  placeAddr: { fontSize: 12, color: theme.slate, marginTop: 2 },
-  link: { fontSize: 13, color: theme.coral, fontWeight: '700' },
-  hint: { fontSize: 11, color: theme.slate },
+  label: { ...type.label, color: t.ink3 },
+  note: { ...type.small, color: t.ink3, paddingVertical: 8 },
+  rowName: { ...type.bodyStrong, color: t.ink },
+  storeBlock: { gap: 8, marginTop: 10 },
+  input: {
+    borderRadius: radius.field,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    fontSize: 15,
+    fontFamily: fonts.body,
+    backgroundColor: t.surface,
+    color: t.ink,
+  },
+  sugRow: { backgroundColor: t.surface, borderRadius: radius.field, padding: 13 },
+  sugName: { ...type.bodyStrong, color: t.ink },
+  sugAddr: { ...type.small, color: t.ink3, marginTop: 2 },
+  placeCard: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: t.heroTint, borderRadius: radius.field, padding: 14 },
+  placeName: { ...type.bodyStrong, color: t.onHeroTint },
+  placeAddr: { ...type.small, color: t.onHeroTint, marginTop: 2 },
+  link: { ...type.smallStrong, color: t.link },
+  hint: { ...type.small, color: t.ink3 },
   footer: { paddingBottom: 16, paddingTop: 8 },
-});
+}));

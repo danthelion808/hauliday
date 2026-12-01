@@ -163,18 +163,3 @@ export const radius = { card: 18, sheet: 24, pill: 999, field: 14 } as const;
 export const space = (n: number): number => n * 4;
 
 export const monoFallback = Platform.select({ ios: 'Menlo', android: 'monospace', default: 'monospace' });
-
-/**
- * Legacy static palette for screens not yet restyled (catalogue, watchlist,
- * profile, onboarding…). Repointed to ss-2 PAPER values so they follow the new
- * look in light mode; restyle them onto useTokens() as they're touched.
- */
-export const theme = {
-  coral: paper.hero,
-  ink: paper.ink,
-  slate: paper.ink3,
-  line: paper.surface3,
-  bg: paper.paper,
-  green: paper.onSageTint,
-  white: paper.surface,
-} as const;
