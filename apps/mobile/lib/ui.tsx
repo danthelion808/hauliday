@@ -314,6 +314,7 @@ export function ProductRow({
   onOpen,
   onToggleWatch,
   trailing,
+  footer,
 }: {
   brand: string | null;
   name: string;
@@ -324,6 +325,8 @@ export function ProductRow({
   onOpen: () => void;
   onToggleWatch?: () => void;
   trailing?: ReactNode;
+  /** Extra line(s) under the price, e.g. a watchlist target. */
+  footer?: ReactNode;
 }) {
   const t = useTokens();
   return (
@@ -341,6 +344,7 @@ export function ProductRow({
             .filter(Boolean)
             .join(' · ')}
         </Text>
+        {footer}
       </Pressable>
       {trailing}
       {onToggleWatch ? <WatchHeart active={!!watched} onPress={onToggleWatch} /> : null}

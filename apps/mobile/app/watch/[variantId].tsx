@@ -17,10 +17,11 @@ import {
   type HomeEstimates,
 } from '../../lib/catalog';
 import { useOpenVariant } from '../../lib/useOpenVariant';
-import { Button, Card, confidenceLabel } from '../../lib/ui';
-import { theme } from '../../lib/theme';
+import { Button, Card, ChannelPill, ConfidencePill, Field, Label, daysAgo, shoppers, sourceNote } from '../../lib/ui';
+import { useTokens, type, radius, fonts } from '../../lib/theme';
 
 export default function WatchDetail() {
+  const t = useTokens();
   const { variantId } = useLocalSearchParams<{ variantId: string }>();
   const { home, dest } = useTrip();
   const openVariant = useOpenVariant();
@@ -50,16 +51,18 @@ export default function WatchDetail() {
 
   if (loading) {
     return (
-      <SafeAreaView style={styles.screen}>
-        <ActivityIndicator style={{ marginTop: 40 }} color={theme.coral} />
+      <SafeAreaView style={[styles.screen, { backgroundColor: t.paper }]}>
+        <ActivityIndicator style={{ marginTop: 40 }} color={t.hero} />
       </SafeAreaView>
     );
   }
   if (!item) {
     return (
-      <SafeAreaView style={styles.screen}>
+      <SafeAreaView style={[styles.screen, { backgroundColor: t.paper }]}>
         <Stack.Screen options={{ title: 'Watchlist' }} />
-        <Text style={styles.gone}>This item isn't on your watchlist.</Text>
+        <Text style={[type.body, { color: t.ink3, textAlign: 'center', marginTop: 40 }]}>
+          This item isn't on your watchlist.
+        </Text>
       </SafeAreaView>
     );
   }
@@ -83,8 +86,8 @@ export default function WatchDetail() {
   async function saveTarget() {
     setSaving(true);
     try {
-      const t = parseTarget(targetText, home.currency);
-      await setWatchlistTarget(variantId, t, note);
+      const target = parseTarget(targetText, home.currency);
+      await setWatchlistTarget(variantId, target, note);
       setSaved(true);
     } finally {
       setSaving(false);
@@ -97,96 +100,123 @@ export default function WatchDetail() {
   }
 
   return (
-    <SafeAreaView style={styles.screen} edges={['bottom', 'left', 'right']}>
+    <SafeAreaView style={[styles.screen, { backgroundColor: t.paper }]} edges={['bottom', 'left', 'right']}>
       <Stack.Screen options={{ title: item.variant.brand }} />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView contentContainerStyle={{ padding: 20, gap: 14, paddingBottom: 28 }} keyboardShouldPersistTaps="handled">
-          <View>
-            <Text style={styles.brand}>{item.variant.brand}</Text>
-            <Text style={styles.name}>{item.variant.productName}</Text>
-            <Text style={styles.size}>
+        <ScrollView contentContainerStyle={{ padding: 20, gap: 12, paddingBottom: 28 }} keyboardShouldPersistTaps="handled">
+          <View style={{ gap: 2 }}>
+            <Text style={[type.label, { color: t.hero }]}>{item.variant.brand}</Text>
+            <Text style={[type.title, { color: t.ink }]}>{item.variant.productName}</Text>
+            <Text style={[type.small, { color: t.ink3 }]}>
               {item.variant.sizeValue ? `${item.variant.sizeValue}${item.variant.sizeUnit ?? ''} · ` : ''}
               {item.variant.market} market
             </Text>
           </View>
 
-          <Text style={styles.section}>At home</Text>
-          <EstimateLine label="In-store" est={estimates?.inStore ?? null} />
-          <EstimateLine label="Online" est={estimates?.online ?? null} />
-
-          <Text style={styles.section}>For which trip?</Text>
-          <View style={styles.chips}>
-            {DESTINATION_COUNTRIES.map((m) => (
-              <Pressable
-                key={m.code}
-                style={[styles.chip, itemDest === m.code && styles.chipSel]}
-                onPress={() => chooseTrip(m.code)}
-              >
-                <Text style={[styles.chipText, itemDest === m.code && styles.chipTextSel]}>{m.flag} {m.name}</Text>
-              </Pressable>
-            ))}
-            <Pressable style={[styles.chip, !itemDest && styles.chipSel]} onPress={() => chooseTrip(null)}>
-              <Text style={[styles.chipText, !itemDest && styles.chipTextSel]}>Any trip</Text>
-            </Pressable>
-          </View>
-
           {targets && tripMarket ? (
-            <Card style={styles.goodCard}>
-              <Text style={styles.goodTitle}>A good price in {tripMarket.name}</Text>
-              <Text style={styles.goodLine}>🤔 Worth it under <Text style={styles.goodAmt}>{format(targets.worthIt)}</Text></Text>
-              <Text style={styles.goodLine}>🛍️ Great under <Text style={styles.goodAmt}>{format(targets.great)}</Text></Text>
-              <Text style={styles.goodNote}>Shelf price before the {Math.round(taxFreeRate(tripMarket.code) * 100)}% tax refund · FX as of {FX_SNAPSHOT.asOf}.</Text>
-            </Card>
+            <View style={[styles.hero, { backgroundColor: t.sage }]}>
+              <Text style={[type.label, { color: 'rgba(27,26,23,0.72)' }]}>A good price in {tripMarket.name}</Text>
+              <Text style={[type.hero, { color: '#1B1A17' }]} adjustsFontSizeToFit numberOfLines={1}>
+                {format(targets.worthIt)}
+              </Text>
+              <Text style={[type.smallStrong, { color: '#1B1A17' }]}>worth it under this · great under {format(targets.great)}</Text>
+              <Text style={[type.mono, { color: 'rgba(27,26,23,0.72)', marginTop: 6 }]}>
+                shelf price, before the {Math.round(taxFreeRate(tripMarket.code) * 100)}% refund · FX as of {FX_SNAPSHOT.asOf}
+              </Text>
+            </View>
           ) : (
-            <Text style={styles.dim}>Choose a trip to see what a good price looks like there.</Text>
+            <Card>
+              <Text style={[type.small, { color: t.ink3 }]}>Choose a trip to see what a good price looks like there.</Text>
+            </Card>
           )}
 
-          <Text style={styles.section}>Your target</Text>
-          <View style={styles.targetRow}>
-            <Text style={styles.cur}>{home.currency}</Text>
+          <Label>At home in {home.name}</Label>
+          <EstimateLine channel="in_store" est={estimates?.inStore ?? null} />
+          <EstimateLine channel="online" est={estimates?.online ?? null} />
+
+          <Label>For which trip?</Label>
+          <View style={styles.chips}>
+            {DESTINATION_COUNTRIES.map((m) => (
+              <Chip key={m.code} selected={itemDest === m.code} onPress={() => chooseTrip(m.code)} label={`${m.flag} ${m.name}`} />
+            ))}
+            <Chip selected={!itemDest} onPress={() => chooseTrip(null)} label="Any trip" />
+          </View>
+
+          <Label>Your target</Label>
+          <View style={[styles.targetRow, { backgroundColor: t.surface }]}>
+            <Text style={[styles.cur, { color: t.ink3 }]}>{home.currency}</Text>
             <TextInput
-              style={styles.input}
+              style={[styles.input, { color: t.ink }]}
               value={targetText}
               onChangeText={(v) => { setTargetText(v); setSaved(false); }}
-              placeholder="e.g. 30.00 — alert-worthy home price"
-              placeholderTextColor={theme.slate}
+              placeholder="e.g. 30.00, the home price you'd pounce on"
+              placeholderTextColor={t.ink3}
               keyboardType="decimal-pad"
             />
           </View>
-          <TextInput
-            style={styles.noteInput}
+          <Field
             value={note}
             onChangeText={(v) => { setNote(v); setSaved(false); }}
-            placeholder="Note (optional) — colour, size, who it's for…"
-            placeholderTextColor={theme.slate}
+            placeholder="Note (optional): colour, size, who it's for…"
           />
-          <Button title={saving ? 'Saving…' : saved ? 'Saved ✓' : 'Save target'} onPress={() => void saveTarget()} disabled={saving} />
-
-          <View style={{ height: 6 }} />
+          <Button
+            title={saving ? 'Saving…' : saved ? 'Saved' : 'Save target'}
+            icon={saved ? 'check' : undefined}
+            onPress={() => void saveTarget()}
+            disabled={saving}
+          />
           <Button title="Log the price you see" variant="ghost" onPress={() => void openVariant(item!.variant, item!.gtin)} />
-          <Text onPress={() => void remove()} style={styles.remove}>Remove from watchlist</Text>
+          <Pressable onPress={() => void remove()} hitSlop={8} accessibilityRole="button">
+            <Text style={[type.small, { color: t.danger, textAlign: 'center', paddingVertical: 12 }]}>Remove from watchlist</Text>
+          </Pressable>
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
 
-function EstimateLine({ label, est }: { label: string; est: { price: Money | null; observationCount: number; confidence: number } | null }) {
-  if (!est || !est.price || est.observationCount === 0) {
-    return (
-      <View style={styles.estRow}>
-        <Text style={styles.estLabel}>{label}</Text>
-        <Text style={styles.estEmpty}>No price yet</Text>
-      </View>
-    );
-  }
+function Chip({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
+  const t = useTokens();
   return (
-    <View style={styles.estRow}>
-      <Text style={styles.estLabel}>{label}</Text>
-      <Text style={styles.estPrice}>
-        {format(est.price)} <Text style={styles.estConf}>· {confidenceLabel(est.confidence)}</Text>
-      </Text>
-    </View>
+    <Pressable
+      onPress={onPress}
+      style={[styles.chip, { backgroundColor: selected ? t.hero : t.surface }]}
+      accessibilityRole="button"
+      accessibilityState={{ selected }}
+    >
+      <Text style={[type.smallStrong, { color: selected ? t.onHero : t.ink }]}>{label}</Text>
+    </Pressable>
+  );
+}
+
+function EstimateLine({
+  channel,
+  est,
+}: {
+  channel: 'in_store' | 'online';
+  est: { price: Money | null; observationCount: number; confidence: number; freshestObservedOn: string | null; dominantSource: string | null } | null;
+}) {
+  const t = useTokens();
+  const has = !!est?.price && est.observationCount > 0;
+  return (
+    <Card style={{ gap: 6 }}>
+      <View style={styles.estTop}>
+        <ChannelPill channel={channel} />
+        <Text style={[has ? styles.estPrice : type.small, { color: has ? t.ink : t.ink3 }]}>
+          {has ? format(est!.price!) : 'No price yet'}
+        </Text>
+      </View>
+      {has ? (
+        <View style={styles.estTop}>
+          <Text style={[type.mono, { color: t.ink3, flexShrink: 1 }]}>
+            {[shoppers(est!.observationCount), daysAgo(est!.freshestObservedOn), sourceNote(est!.dominantSource)]
+              .filter(Boolean)
+              .join(' · ')}
+          </Text>
+          <ConfidencePill score={est!.confidence} />
+        </View>
+      ) : null}
+    </Card>
   );
 }
 
@@ -205,31 +235,13 @@ function parseTarget(text: string, currency: Money['currency']): Money | null {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: theme.bg },
-  gone: { textAlign: 'center', color: theme.slate, marginTop: 40 },
-  brand: { fontSize: 13, color: theme.coral, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5 },
-  name: { fontSize: 22, fontWeight: '800', color: theme.ink, marginTop: 2 },
-  size: { fontSize: 13, color: theme.slate, marginTop: 4 },
-  section: { fontSize: 12, fontWeight: '700', color: theme.slate, textTransform: 'uppercase', letterSpacing: 0.5, marginTop: 4 },
+  screen: { flex: 1 },
+  hero: { borderRadius: radius.card, padding: 20, gap: 2 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: { borderWidth: 1, borderColor: theme.line, borderRadius: 20, paddingHorizontal: 14, paddingVertical: 9, backgroundColor: theme.white },
-  chipSel: { borderColor: theme.coral, backgroundColor: '#FDECEE' },
-  chipText: { fontSize: 13, fontWeight: '600', color: theme.slate },
-  chipTextSel: { color: theme.coral },
-  estRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: theme.white, borderWidth: 1, borderColor: theme.line, borderRadius: 12, padding: 14 },
-  estLabel: { fontSize: 13, color: theme.slate, fontWeight: '600' },
-  estPrice: { fontSize: 16, fontWeight: '800', color: theme.ink },
-  estConf: { fontSize: 12, fontWeight: '600', color: theme.slate },
-  estEmpty: { fontSize: 14, color: theme.slate, fontStyle: 'italic' },
-  goodCard: { backgroundColor: '#EEF6F0', borderColor: '#CFE7D8', gap: 4 },
-  goodTitle: { fontSize: 14, fontWeight: '800', color: '#2F7D54' },
-  goodLine: { fontSize: 14, color: theme.ink, marginTop: 2 },
-  goodAmt: { fontWeight: '800', color: '#2F7D54' },
-  goodNote: { fontSize: 11, color: theme.slate, marginTop: 6 },
-  dim: { fontSize: 13, color: theme.slate },
-  targetRow: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: theme.white, borderWidth: 1, borderColor: theme.line, borderRadius: 12, paddingHorizontal: 14 },
-  cur: { fontSize: 16, fontWeight: '700', color: theme.slate },
-  input: { flex: 1, paddingVertical: 14, fontSize: 16, color: theme.ink },
-  noteInput: { borderWidth: 1, borderColor: theme.line, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 12, fontSize: 15, backgroundColor: theme.white, color: theme.ink },
-  remove: { textAlign: 'center', color: theme.slate, fontSize: 13, paddingVertical: 16, textDecorationLine: 'underline' },
+  chip: { borderRadius: radius.pill, paddingHorizontal: 14, paddingVertical: 9 },
+  estTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
+  estPrice: { fontFamily: fonts.display, fontSize: 20 },
+  targetRow: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: radius.field, paddingHorizontal: 14 },
+  cur: { fontFamily: fonts.mono, fontSize: 15 },
+  input: { flex: 1, paddingVertical: 14, fontSize: 18, fontFamily: fonts.display },
 });
