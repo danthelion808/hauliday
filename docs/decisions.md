@@ -408,3 +408,55 @@ The research wouldn't fabricate 885 codes, so these Thai products are browsable 
 scannable — a grounded barcode-fill pass is the follow-up (needs fresh web-search budget). Verified: Snail
 White → SG 29.90 / MY 69.90 seed verdicts; Ele → not-sold-at-home. Loader in scratchpad, one-off DB op.
 2026-08
+
+**D-040 · The shop-floor contribution loop ships before Phase 2 recognition**
+Reorder. The two things that make Hauliday feel empty in a Bangkok Boots — ungrounded seed prices
+(D-038/D-039) and Thai products with no barcodes — are crowd problems, not recognition problems.
+A scanner that can't find the price, and gives the shopper no fast way to add it, doesn't get
+better with OCR. So Iteration 1 (`docs/plans/iteration-1.md`) makes every scan either *answer* (an
+instant verdict from the crowd) or *collect* (one tap to confirm or correct the shelf price). Phase 2
+recognition follows once there's a loop worth feeding.
+*Rejected:* recognition first — better identification of products we still can't price.
+Signed off by Dani 2026-12-02.
+
+**D-041 · Foreground-only location, only while the scan flow is open**
+To rank nearby stores when starting a shop session we ask for foreground location, and only while
+the shop-session picker is open. Coordinates are used once to rank Places results and then discarded;
+nothing is stored beyond the store the user confirms (which is already what an observation records).
+Manual pick (autocomplete or free text) is always available and is the fallback on denial or when
+Places is off. No background location, no location history.
+Signed off by Dani 2026-12-02.
+
+**D-042 · Contributions are shared by default, with undo**
+Replaces the opt-in "Contribute this price" → submit step. Inside an active shop session the verdict
+screen auto-queues the observation through the existing captureObservation/queue path (store resolved
+at sync time, offline-first unchanged) and shows "shared ✓ · undo". Undo removes it from the local
+queue if it hasn't synced; if it already synced we write nothing destructive (append-only, #1) — we
+say it's already shared and leave flagging for later. Anon users contribute under their anon id, as
+now. Without a shop session the old submit screen stays as the fallback.
+Signed off by Dani 2026-12-02.
+
+**D-043 · Users may link an unknown barcode to an existing variant (narrow loosening of D-016)**
+Linking only — users still can't create variants. A link is an append-only proposal
+(`identifier_link_proposal`, one per proposer per GTIN); a barcode resolves for everyone once two
+independent users agree on the same GTIN → variant, at which point a SECURITY DEFINER function writes
+the `identifier` row (`determined_by` human) if none exists. Proposals queue offline like
+observations. This directly attacks the barcode-less Thai catalogue (D-039) without pulling variant
+dedupe and moderation forward.
+*Rejected:* single-user links resolving immediately — one bad tap would mislabel a barcode for everyone.
+Signed off by Dani 2026-12-02.
+
+**D-044 · Visual language follows Sessionist ss-2**
+Cal Sans display, Satoshi body, JetBrains Mono for system values (barcodes, FX dates, ledger lines);
+flat rounded cards on paper, gaps not lines. Signals: **ultramarine #2B36CE** is the hero/brand
+colour, **sage** = saving, **butter** = caution, **stone** = neutral. Paper (light) and stage (dark)
+follow the system colour scheme. Signature part **hd-1 = the price ladder** (shelf → after tax-free →
+on your card → at home → you save). Supersedes the Dewey (dui-1) dialect notes in README and
+`.claude/skills/dewey` — marked superseded there, not deleted. Satoshi ships under the ITF FFL, so the
+repo stays private.
+Signed off by Dani 2026-12-02.
+
+**D-045 · Bring-back requests are an Iteration 4 scope question (deferred, note only)**
+"Can someone bring me back X from Bangkok" came up while planning. It's a different product loop
+(two users, trust, money changing hands) and isn't built now. Revisit when scoping Iteration 4.
+Noted 2026-12-02.

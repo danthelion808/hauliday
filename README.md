@@ -29,6 +29,11 @@ worth the luggage space.
 
 ## Design system
 
+> **Superseded by D-044 (2026-12-02):** Hauliday now follows Sessionist's **ss-2** language
+> (Cal Sans / Satoshi / JetBrains Mono, ultramarine `#2B36CE` hero, sage = saving, butter = caution,
+> stone = neutral, paper light + stage dark). Tokens live in `apps/mobile/lib/theme.ts`. The Dewey
+> note below is kept for history.
+
 UI work uses **Dewey (dui-1)**, installed at project scope under
 [`.claude/skills/dewey`](./.claude/skills/dewey). Hauliday's dialect: paper finish,
 ultramarine lead signal, 48 px field-use density, `hd-1` price ladder.

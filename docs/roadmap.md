@@ -6,7 +6,14 @@ Each phase ends with something demonstrable on a real device.
 
 ---
 
-## Where we are (2026-08-17)
+## Where we are (2026-12-02)
+
+- **Iteration 1 — the shop-floor loop — in progress** (`docs/plans/iteration-1.md`, D-040…D-045).
+  Reordered ahead of Phase 2 recognition (D-040): instant verdict from the crowd's shelf price on
+  scan, shop sessions with share-by-default + undo, the hd-1 price ladder, user barcode linking
+  with two-person agreement (D-043), and the ss-2 visual port (D-044).
+
+### As of 2026-08-17
 
 - **Phase 0 — ✅ done.** Schema, RLS, Money, FX snapshot, `price_estimate`, seed loader.
   (Deviation from the original plan: the hand-seeded 200-variant baseline is **not** done —
@@ -26,8 +33,8 @@ Each phase ends with something demonstrable on a real device.
   barcodes** (not scannable yet). Both need a grounded pass with fresh search budget. This is
   really unfinished **Phase 3** work pulled forward as manual seed loads.
 
-Next natural steps: grounded barcode/price fill (Phase 3), Phase 2 recognition, or Phase 4
-retention polish. See `memory/open-threads` for the concrete pick-up list.
+Next natural steps (superseded 2026-12 by Iteration 1 above): grounded barcode/price fill (Phase 3),
+Phase 2 recognition, or Phase 4 retention polish. See `memory/open-threads` for the concrete pick-up list.
 
 ---
 

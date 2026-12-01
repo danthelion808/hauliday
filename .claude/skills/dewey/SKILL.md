@@ -5,6 +5,10 @@ description: The Danthelion house design language — written dui-1, said "dewey
 
 # Dewey (dui-1)
 
+> **Superseded for Hauliday by D-044 (2026-12-02).** Hauliday's UI now follows Sessionist's
+> **ss-2** language (tokens in `apps/mobile/lib/theme.ts`; see `docs/decisions.md` D-044). The
+> Hauliday dialect column below is history. Kept rather than deleted so the lineage is readable.
+
 The design language for Danthelion personal projects. Descended from Teenage Engineering's industrial idiom: every screen is a piece of equipment with labelled controls, a readout, and visible state — not a document to browse.
 
 Nothing here is a suggestion. The locked rules below apply to every Danthelion surface. Everything else is chosen per project from a fixed menu.
