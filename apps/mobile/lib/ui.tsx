@@ -94,7 +94,7 @@ export function Button({
   style?: StyleProp<ViewStyle>;
 }) {
   const t = useTokens();
-  const bg = variant === 'primary' ? t.hero : variant === 'ghost' ? t.surface : 'transparent';
+  const bg = variant === 'primary' ? t.hero : variant === 'ghost' ? t.surface2 : 'transparent';
   const fg = variant === 'primary' ? t.onHero : variant === 'ghost' ? t.ink : t.link;
   return (
     <Pressable

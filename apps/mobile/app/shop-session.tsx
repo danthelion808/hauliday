@@ -39,7 +39,7 @@ type NearbyState = 'idle' | 'locating' | 'denied' | 'done';
 
 export default function ShopSessionPicker() {
   const t = useTokens();
-  const { shopping } = useTrip();
+  const { shopping, hydrated } = useTrip();
   const { start } = useShopSession();
   const [retailers, setRetailers] = useState<RetailerOption[]>([]);
   const [nearbyState, setNearbyState] = useState<NearbyState>('idle');
@@ -54,8 +54,9 @@ export default function ShopSessionPicker() {
   const [chainText, setChainText] = useState('');
 
   useEffect(() => {
+    if (!hydrated) return;
     if (!shopping) {
-      router.back();
+      router.replace('/scan');
       return;
     }
     void listRetailers(shopping.code).then(setRetailers);
@@ -69,7 +70,7 @@ export default function ShopSessionPicker() {
         .catch(() => {});
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [hydrated, shopping?.code]);
 
   useEffect(() => {
     if (manual || place) return setSuggestions([]);
@@ -133,7 +134,8 @@ export default function ShopSessionPicker() {
           }
         : { storeName: storeName.trim(), storeArea: storeArea.trim() || undefined }),
     });
-    router.back();
+    if (router.canGoBack()) router.back();
+    else router.replace('/scan');
   }
 
   if (!shopping) return null;
