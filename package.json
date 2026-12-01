@@ -16,6 +16,7 @@
     "db:test": "supabase test db",
     "db:diff": "supabase db diff",
     "gen:types": "supabase gen types typescript --linked --schema public > packages/db/src/database.types.ts",
+    "gen:types:local": "supabase gen types typescript --local --schema public > packages/db/src/database.types.ts",
     "fx:pull": "pnpm --filter @hauliday/fx start",
     "seed:load": "pnpm --filter @hauliday/seed start"
   },

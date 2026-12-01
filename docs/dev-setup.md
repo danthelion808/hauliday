@@ -56,6 +56,23 @@ on `db push`; the reliable path is a **dashboard-generated PAT** passed inline:
 SUPABASE_ACCESS_TOKEN=sbp_… pnpm db:push
 ```
 
+### Local DB: migrations, tests, types
+
+Test every migration against a local stack before it goes anywhere near cloud. Needs a
+Docker runtime (OrbStack on this Mac) and the Supabase CLI.
+
+```sh
+pnpm db:start           # supabase start — applies every migration to a fresh local DB
+pnpm db:reset           # re-apply from scratch after editing a migration
+pnpm db:test            # pgTAP: supabase/tests/*.sql
+pnpm gen:types:local    # regenerate packages/db/src/database.types.ts from the LOCAL db
+supabase stop           # when you're done
+```
+
+Regenerate committed types from the local DB (`gen:types:local`), not the linked cloud project
+(`gen:types` uses `--linked`): the local DB is what the migrations in this branch actually
+produce, and generating from cloud before `db push` gives you yesterday's schema.
+
 ## Accounts — keep everything on the personal identity
 
 - GitHub repo: private, under `notdani404`
