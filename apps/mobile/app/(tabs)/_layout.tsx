@@ -1,11 +1,12 @@
 import { Tabs } from 'expo-router';
+import type { ColorValue } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { useTokens, fonts } from '../../lib/theme';
 import type { IconName } from '../../lib/ui';
 
 const icon = (name: IconName) =>
-  function TabIcon({ color, size }: { color: string; size: number }) {
-    return <Feather name={name} size={size - 2} color={color} />;
+  function TabIcon({ color, size }: { color: ColorValue; size: number }) {
+    return <Feather name={name} size={size - 2} color={color as string} />;
   };
 
 export default function TabsLayout() {

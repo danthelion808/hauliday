@@ -16,10 +16,10 @@
     "doctor": "expo-doctor"
   },
   "dependencies": {
-    "@expo-google-fonts/cal-sans": "^0.4.2",
+    "@expo-google-fonts/cal-sans": "^0.4.1",
     "@expo-google-fonts/jetbrains-mono": "^0.4.1",
     "@expo/metro-runtime": "~57.0.9",
-    "@expo/vector-icons": "^15.0.3",
+    "@expo/vector-icons": "^15.0.2",
     "@hauliday/db": "workspace:*",
     "@hauliday/money": "workspace:*",
     "@hauliday/verdict": "workspace:*",
@@ -29,8 +29,9 @@
     "expo-auth-session": "~57.0.6",
     "expo-camera": "~57.0.3",
     "expo-constants": "~57.0.10",
-    "expo-font": "~57.0.0",
+    "expo-font": "~57.0.4",
     "expo-linking": "~57.0.5",
+    "expo-location": "~57.0.24",
     "expo-router": "~57.0.12",
     "expo-secure-store": "~57.0.1",
     "expo-sqlite": "~57.0.1",
