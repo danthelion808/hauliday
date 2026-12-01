@@ -1,27 +1,31 @@
 import { Tabs } from 'expo-router';
-import { Text } from 'react-native';
-import { theme } from '../../lib/theme';
+import { Feather } from '@expo/vector-icons';
+import { useTokens, fonts } from '../../lib/theme';
+import type { IconName } from '../../lib/ui';
 
-const icon = (emoji: string) =>
-  function TabIcon() {
-    return <Text style={{ fontSize: 20 }}>{emoji}</Text>;
+const icon = (name: IconName) =>
+  function TabIcon({ color, size }: { color: string; size: number }) {
+    return <Feather name={name} size={size - 2} color={color} />;
   };
 
 export default function TabsLayout() {
+  const t = useTokens();
   return (
     <Tabs
       initialRouteName="search"
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: theme.coral,
-        tabBarInactiveTintColor: theme.slate,
-        tabBarStyle: { backgroundColor: theme.white, borderTopColor: theme.line },
+        tabBarActiveTintColor: t.link,
+        tabBarInactiveTintColor: t.ink3,
+        tabBarLabelStyle: { fontFamily: fonts.bodyMedium, fontSize: 11 },
+        tabBarStyle: { backgroundColor: t.surface, borderTopWidth: 0, elevation: 0 },
+        sceneStyle: { backgroundColor: t.paper },
       }}
     >
-      <Tabs.Screen name="search" options={{ title: 'Catalogue', tabBarIcon: icon('📚') }} />
-      <Tabs.Screen name="scan" options={{ title: 'Scan', tabBarIcon: icon('📷') }} />
-      <Tabs.Screen name="watchlist" options={{ title: 'Watchlist', tabBarIcon: icon('🔖') }} />
-      <Tabs.Screen name="profile" options={{ title: 'Account', tabBarIcon: icon('👤') }} />
+      <Tabs.Screen name="search" options={{ title: 'Catalogue', tabBarIcon: icon('book-open') }} />
+      <Tabs.Screen name="scan" options={{ title: 'Scan', tabBarIcon: icon('maximize') }} />
+      <Tabs.Screen name="watchlist" options={{ title: 'Watchlist', tabBarIcon: icon('bookmark') }} />
+      <Tabs.Screen name="profile" options={{ title: 'Account', tabBarIcon: icon('user') }} />
     </Tabs>
   );
 }

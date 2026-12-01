@@ -15,4 +15,7 @@ config.resolver.nodeModulesPaths = [
   path.resolve(workspaceRoot, 'node_modules'),
 ];
 
+// Satoshi ships as woff2 (ss-2, D-044).
+if (!config.resolver.assetExts.includes('woff2')) config.resolver.assetExts.push('woff2');
+
 module.exports = config;

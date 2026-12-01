@@ -1,60 +1,77 @@
 import type { ReactNode } from 'react';
-import { Text, View, Image, Pressable, StyleSheet, type ViewStyle } from 'react-native';
+import { Text, View, Pressable, StyleSheet, type ViewStyle, type StyleProp } from 'react-native';
 import { router } from 'expo-router';
+import { Feather } from '@expo/vector-icons';
 import { format, type Money } from '@hauliday/money';
 import { useTrip } from './trip';
-import { theme } from './theme';
+import { useTokens, type, radius, fonts, type Tokens } from './theme';
 
-const HORIZONTAL_RATIO = 633 / 260;
+export type IconName = keyof typeof Feather.glyphMap;
 
-/** Compact Hauliday brand mark (icon + wordmark), for screen headers. */
-export function BrandMark({ height = 26 }: { height?: number }) {
+export function Icon({ name, size = 20, color }: { name: IconName; size?: number; color?: string }) {
+  const t = useTokens();
+  return <Feather name={name} size={size} color={color ?? t.ink} />;
+}
+
+/** The wordmark: "hauliday." with an ultramarine full stop. */
+export function Wordmark({ size = 24 }: { size?: number }) {
+  const t = useTokens();
   return (
-    <Image
-      source={require('../assets/logo-horizontal.png')}
-      style={{ height, width: height * HORIZONTAL_RATIO }}
-      resizeMode="contain"
+    <Text
+      accessibilityRole="header"
       accessibilityLabel="Hauliday"
-    />
+      style={{ fontFamily: fonts.display, fontSize: size, color: t.ink, letterSpacing: -0.3 }}
+    >
+      hauliday<Text style={{ color: t.hero }}>.</Text>
+    </Text>
   );
+}
+
+/** Back-compat alias: screens that used the PNG mark get the wordmark. */
+export function BrandMark({ height = 26 }: { height?: number }) {
+  return <Wordmark size={Math.round(height * 0.9)} />;
 }
 
 /** Abroad/Home toggle + context strip atop the Scan/Search tabs. */
 export function TripHeader() {
+  const t = useTokens();
   const { home, dest, mode, setMode } = useTrip();
   return (
-    <View style={styles.tripWrap}>
-      <View style={styles.modeRow}>
-        {(['abroad', 'home'] as const).map((m) => (
-          <Pressable
-            key={m}
-            style={[styles.modeChip, mode === m && styles.modeChipSel]}
-            onPress={() => setMode(m)}
-            accessibilityRole="button"
-            accessibilityState={{ selected: mode === m }}
-          >
-            <Text style={[styles.modeText, mode === m && styles.modeTextSel]}>
-              {m === 'abroad' ? "I'm travelling" : "I'm home"}
-            </Text>
-          </Pressable>
-        ))}
+    <View style={{ gap: 8 }}>
+      <View style={[s.segment, { backgroundColor: t.surface2 }]}>
+        {(['abroad', 'home'] as const).map((m) => {
+          const sel = mode === m;
+          return (
+            <Pressable
+              key={m}
+              style={[s.segItem, sel && { backgroundColor: t.surface }]}
+              onPress={() => setMode(m)}
+              accessibilityRole="button"
+              accessibilityState={{ selected: sel }}
+            >
+              <Text style={[type.smallStrong, { color: sel ? t.ink : t.ink3 }]}>
+                {m === 'abroad' ? "I'm travelling" : "I'm home"}
+              </Text>
+            </Pressable>
+          );
+        })}
       </View>
-      <Text style={styles.modeHint}>
-        {mode === 'abroad'
-          ? 'Scan abroad — see if it beats the price back home.'
-          : 'Scan at home — compare prices between local stores.'}
-      </Text>
       {mode === 'abroad' ? (
-        <Pressable style={styles.trip} onPress={() => router.push('/dest-country')}>
-          <Text style={styles.tripText}>
-            {home.flag} {home.name} <Text style={{ color: theme.coral }}>⇄</Text>{' '}
-            {dest?.flag ?? '📍'} {dest?.name ?? 'Pick a destination'}
+        <Pressable
+          style={[s.trip, { backgroundColor: t.surface }]}
+          onPress={() => router.push('/dest-country')}
+          accessibilityRole="button"
+          accessibilityLabel="Change destination"
+        >
+          <Text style={[type.smallStrong, { color: t.ink, flexShrink: 1 }]}>
+            {home.flag} {home.name} <Text style={{ color: t.hero }}>→</Text> {dest?.flag ?? ''}{' '}
+            {dest?.name ?? 'Pick a destination'}
           </Text>
-          <Text style={styles.tripEdit}>Change</Text>
+          <Text style={[type.small, { color: t.link }]}>Change</Text>
         </Pressable>
       ) : (
-        <View style={styles.trip}>
-          <Text style={styles.tripText}>🏠 Comparing stores in {home.name}</Text>
+        <View style={[s.trip, { backgroundColor: t.surface }]}>
+          <Text style={[type.smallStrong, { color: t.ink }]}>Comparing stores in {home.name}</Text>
         </View>
       )}
     </View>
@@ -66,13 +83,19 @@ export function Button({
   onPress,
   disabled,
   variant = 'primary',
+  icon,
+  style,
 }: {
   title: string;
   onPress?: () => void;
   disabled?: boolean;
-  variant?: 'primary' | 'ghost';
+  variant?: 'primary' | 'ghost' | 'quiet';
+  icon?: IconName;
+  style?: StyleProp<ViewStyle>;
 }) {
-  const isGhost = variant === 'ghost';
+  const t = useTokens();
+  const bg = variant === 'primary' ? t.hero : variant === 'ghost' ? t.surface : 'transparent';
+  const fg = variant === 'primary' ? t.onHero : variant === 'ghost' ? t.ink : t.link;
   return (
     <Pressable
       onPress={onPress}
@@ -80,34 +103,59 @@ export function Button({
       accessibilityRole="button"
       accessibilityLabel={title}
       accessibilityState={{ disabled: !!disabled }}
-      style={[
-        styles.btn,
-        isGhost && styles.btnGhost,
-        disabled && styles.btnDisabled,
+      style={({ pressed }) => [
+        s.btn,
+        { backgroundColor: bg, opacity: disabled ? 0.4 : pressed ? 0.85 : 1 },
+        style,
       ]}
     >
-      <Text style={[styles.btnText, isGhost && styles.btnGhostText]}>{title}</Text>
+      {icon ? <Feather name={icon} size={17} color={fg} /> : null}
+      <Text style={[type.bodyStrong, { color: fg }]}>{title}</Text>
     </Pressable>
   );
 }
 
-export function Card({ children, style }: { children: ReactNode; style?: ViewStyle }) {
-  return <View style={[styles.card, style]}>{children}</View>;
+/** Flat rounded card on paper. Gaps not lines — no border. */
+export function Card({
+  children,
+  style,
+  tone = 'surface',
+}: {
+  children: ReactNode;
+  style?: StyleProp<ViewStyle>;
+  tone?: 'surface' | 'raised';
+}) {
+  const t = useTokens();
+  return (
+    <View style={[s.card, { backgroundColor: tone === 'raised' ? t.surface2 : t.surface }, style]}>
+      {children}
+    </View>
+  );
 }
 
-/** Watchlist toggle heart (controlled). */
-export function WatchHeart({ active, onPress }: { active: boolean; onPress: () => void }) {
+export type PillTone = 'hero' | 'sage' | 'butter' | 'stone';
+
+function pillColors(t: Tokens, tone: PillTone): { bg: string; fg: string } {
+  switch (tone) {
+    case 'hero':
+      return { bg: t.heroTint, fg: t.onHeroTint };
+    case 'sage':
+      return { bg: t.sageTint, fg: t.onSageTint };
+    case 'butter':
+      return { bg: t.butterTint, fg: t.onButterTint };
+    default:
+      return { bg: t.stoneTint, fg: t.onStoneTint };
+  }
+}
+
+export function Pill({ label, tone = 'stone', icon }: { label: string; tone?: PillTone; icon?: IconName }) {
+  const t = useTokens();
+  const c = pillColors(t, tone);
   return (
-    <Pressable
-      onPress={onPress}
-      hitSlop={12}
-      accessibilityRole="button"
-      accessibilityLabel={active ? 'Remove from watchlist' : 'Add to watchlist'}
-    >
-      <Text style={{ fontSize: 22, color: active ? theme.coral : theme.slate }}>
-        {active ? '♥' : '♡'}
-      </Text>
-    </Pressable>
+    <View style={[s.pill, { backgroundColor: c.bg }]}>
+      {icon ? <Feather name={icon} size={11} color={c.fg} /> : null}
+      <Text style={[s.pillText, { color: c.fg }]}>{label}</Text>
+    </View>
   );
 }
 
@@ -118,45 +166,101 @@ export function confidenceLabel(score: number): 'high' | 'medium' | 'low' {
   return 'low';
 }
 
+export function ConfidencePill({ score }: { score: number }) {
+  const c = confidenceLabel(score);
+  return <Pill label={`${c} confidence`} tone={c === 'high' ? 'sage' : c === 'medium' ? 'stone' : 'butter'} />;
+}
+
+/** Channels never blend (#3) — every price says which one it is. */
+export function ChannelPill({ channel }: { channel: 'in_store' | 'online' }) {
+  return (
+    <Pill
+      label={channel === 'in_store' ? 'in-store' : 'online'}
+      tone="stone"
+      icon={channel === 'in_store' ? 'shopping-bag' : 'globe'}
+    />
+  );
+}
+
+/** Watchlist toggle heart (controlled). */
+export function WatchHeart({ active, onPress }: { active: boolean; onPress: () => void }) {
+  const t = useTokens();
+  return (
+    <Pressable
+      onPress={onPress}
+      hitSlop={12}
+      accessibilityRole="button"
+      accessibilityLabel={active ? 'Remove from watchlist' : 'Add to watchlist'}
+    >
+      <Text style={{ fontSize: 22, color: active ? t.hero : t.ink3 }}>{active ? '♥' : '♡'}</Text>
+    </Pressable>
+  );
+}
+
+/** Age of the freshest observation, in shopper words. */
+export function daysAgo(dateISO: string | null): string {
+  if (!dateISO) return '';
+  const then = new Date(dateISO + 'T00:00:00Z').getTime();
+  const days = Math.max(0, Math.round((Date.now() - then) / 86400000));
+  if (days === 0) return 'today';
+  if (days === 1) return 'yesterday';
+  if (days < 30) return `${days} days ago`;
+  return `${Math.round(days / 30)} mo ago`;
+}
+
+export function shoppers(n: number): string {
+  return `${n} shopper${n === 1 ? '' : 's'}`;
+}
+
+/** Label for an estimate's dominant source — seed data says so (#4). */
+export function sourceNote(dominantSource: string | null): string | null {
+  if (dominantSource === 'seed') return 'estimate';
+  if (dominantSource === 'scrape') return 'from the web';
+  if (dominantSource === 'feed') return 'retailer feed';
+  return null;
+}
+
 export function moneyText(m: Money): string {
   return format(m);
 }
 
-const styles = StyleSheet.create({
-  btn: {
-    backgroundColor: theme.coral,
-    paddingVertical: 15,
-    borderRadius: 12,
-    alignItems: 'center',
-  },
-  btnGhost: { backgroundColor: 'transparent', borderWidth: 1, borderColor: theme.line },
-  btnDisabled: { opacity: 0.45 },
-  btnText: { color: theme.white, fontWeight: '700', fontSize: 15 },
-  btnGhostText: { color: theme.ink },
-  tripWrap: { gap: 8 },
-  modeRow: { flexDirection: 'row', gap: 8 },
-  modeChip: { flex: 1, alignItems: 'center', borderWidth: 1, borderColor: theme.line, borderRadius: 20, paddingVertical: 8, backgroundColor: theme.white },
-  modeChipSel: { borderColor: theme.coral, backgroundColor: '#FDECEE' },
-  modeText: { fontSize: 13, fontWeight: '700', color: theme.slate },
-  modeTextSel: { color: theme.coral },
-  modeHint: { fontSize: 12, color: theme.slate, lineHeight: 16, paddingHorizontal: 2 },
+/** Small uppercase section label. */
+export function Label({ children }: { children: ReactNode }) {
+  const t = useTokens();
+  return <Text style={[type.label, { color: t.ink3 }]}>{children}</Text>;
+}
+
+const s = StyleSheet.create({
+  segment: { flexDirection: 'row', borderRadius: radius.pill, padding: 3 },
+  segItem: { flex: 1, alignItems: 'center', borderRadius: radius.pill, paddingVertical: 8 },
   trip: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: theme.white,
-    borderWidth: 1,
-    borderColor: theme.line,
-    borderRadius: 12,
-    padding: 12,
+    borderRadius: radius.field,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    gap: 8,
   },
-  tripText: { fontSize: 14, fontWeight: '600', color: theme.ink, flexShrink: 1 },
-  tripEdit: { fontSize: 12, color: theme.slate, marginLeft: 8 },
-  card: {
-    backgroundColor: theme.white,
-    borderWidth: 1,
-    borderColor: theme.line,
-    borderRadius: 14,
-    padding: 14,
+  btn: {
+    flexDirection: 'row',
+    gap: 8,
+    paddingVertical: 15,
+    paddingHorizontal: 22,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+    minHeight: 50,
   },
+  card: { borderRadius: radius.card, padding: 16 },
+  pill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    alignSelf: 'flex-start',
+    borderRadius: radius.pill,
+    paddingHorizontal: 9,
+    paddingVertical: 3,
+  },
+  pillText: { fontFamily: fonts.bodyBold, fontSize: 11, lineHeight: 14 },
 });
