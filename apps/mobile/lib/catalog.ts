@@ -387,3 +387,28 @@ export async function getHomeEstimates(
     (inStore?.observationCount ?? 0) > 0 || (online?.observationCount ?? 0) > 0;
   return { inStore, online, soldAtHome };
 }
+
+export interface DestEstimate {
+  /** The crowd's in-store shelf price in the destination (one channel, never blended). */
+  estimate: Estimate;
+  /** The chain most of those shoppers saw it at, for the ledger line. */
+  topRetailer: string | null;
+}
+
+/**
+ * Destination in-store estimate for the instant verdict on scan. Same
+ * price_estimate the home side uses, pointed at the destination country — our
+ * own ledger, no LLM (#5). Null when nobody has logged it there yet.
+ */
+export async function getDestEstimate(
+  variantId: string,
+  destCountry: string,
+): Promise<DestEstimate | null> {
+  const [estimate, retailers] = await Promise.all([
+    getEstimate(variantId, destCountry, 'in_store'),
+    getRetailerPrices(variantId, destCountry, 'in_store'),
+  ]);
+  if (!estimate || !estimate.price || estimate.observationCount === 0) return null;
+  const top = [...retailers].sort((a, b) => b.observationCount - a.observationCount)[0];
+  return { estimate, topRetailer: top?.retailerName ?? null };
+}

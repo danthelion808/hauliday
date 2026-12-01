@@ -7,8 +7,9 @@ import { useCapture } from '../lib/capture';
 import { useTrip } from '../lib/trip';
 import { taxFreeRate } from '../lib/markets';
 import { toHome, FX_SNAPSHOT } from '../lib/fxSnapshot';
-import { Button } from '../lib/ui';
-import { theme } from '../lib/theme';
+import { Button, Icon } from '../lib/ui';
+import { ledgerLine } from '../lib/ScanSheet';
+import { useTokens, type, radius, fonts } from '../lib/theme';
 
 function tryParse(text: string, currency: Money['currency']): Money | null {
   // Zero-decimal currencies (JPY/KRW) take whole numbers only.
@@ -23,6 +24,7 @@ function tryParse(text: string, currency: Money['currency']): Money | null {
 }
 
 export default function Price() {
+  const t = useTokens();
   const { mode, shopping, home } = useTrip();
   const { session, setDestShelfMinor } = useCapture();
   const [text, setText] = useState('');
@@ -36,6 +38,7 @@ export default function Price() {
   const cur = shopping.currency;
   const tf = atHome ? 0 : taxFreeRate(shopping.code);
   const parsed = tryParse(text, cur);
+  const crowd = !atHome && session.dest?.estimate.price ? session.dest : null;
 
   let convLine = '';
   if (parsed && !atHome) {
@@ -44,7 +47,7 @@ export default function Price() {
       convLine = `≈ ${format(homeAmt)}`;
       if (tf > 0) {
         const effective = toHome(scale(parsed, 1 - tf), home.currency);
-        if (effective) convLine += `   ·   tax-free ≈ ${format(effective)}`;
+        if (effective) convLine += `  ·  tax-free ≈ ${format(effective)}`;
       }
     } else {
       convLine = `No ${cur}→${home.currency} rate yet`;
@@ -58,40 +61,49 @@ export default function Price() {
   };
 
   return (
-    <SafeAreaView style={styles.screen} edges={['bottom', 'left', 'right']}>
-      <KeyboardAvoidingView
-        style={styles.flex}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      >
+    <SafeAreaView style={[styles.screen, { backgroundColor: t.paper }]} edges={['bottom', 'left', 'right']}>
+      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <View style={styles.body}>
-          <Text style={styles.title}>{atHome ? "What's the price here?" : "What's on the shelf?"}</Text>
-          <Text style={styles.sub}>Enter the price in {cur} — exactly as shown.</Text>
+          <Text style={[type.title, { color: t.ink }]}>
+            {atHome ? "What's the price here?" : "What's on the shelf?"}
+          </Text>
+          <Text style={[type.body, { color: t.ink3, marginTop: 6 }]}>
+            Enter the price in {cur}, exactly as shown.
+          </Text>
 
-          <View style={styles.amountCard}>
-            <Text style={styles.cur}>{cur}</Text>
+          <View style={[styles.amountCard, { backgroundColor: t.surface }]}>
+            <Text style={[styles.cur, { color: t.ink3 }]}>{cur}</Text>
             <TextInput
-              style={styles.amount}
+              style={[styles.amount, { color: t.ink }]}
               value={text}
               onChangeText={setText}
               placeholder="0"
-              placeholderTextColor={theme.line}
+              placeholderTextColor={t.surface3}
               keyboardType={minorUnits(cur) === 0 ? 'number-pad' : 'decimal-pad'}
               autoFocus
               maxLength={12}
             />
           </View>
-          <Text style={styles.conv}>{convLine}</Text>
+          <Text style={[type.bodyStrong, { color: t.onSageTint, minHeight: 22, marginTop: 10 }]}>{convLine}</Text>
+
+          {crowd ? (
+            <Text style={[type.mono, { color: t.ink3, marginTop: 4 }]}>
+              {ledgerLine(crowd.estimate, crowd.topRetailer, 'others saw')}
+            </Text>
+          ) : null}
 
           {tf > 0 && (
-            <View style={styles.taxnote}>
-              <Text style={styles.taxEmoji}>🏷️</Text>
-              <Text style={styles.taxText}>
-                Tax-free available here. Enter the shelf price — we'll show both the sticker and
-                the after-refund price.
+            <View style={[styles.taxnote, { backgroundColor: t.butterTint }]}>
+              <Icon name="tag" size={16} color={t.onButterTint} />
+              <Text style={[type.small, { flex: 1, color: t.onButterTint }]}>
+                Tax-free available here. Enter the shelf price; we'll show both the sticker and the
+                after-refund price.
               </Text>
             </View>
           )}
-          {!atHome && <Text style={styles.fxNote}>Card FX as of {FX_SNAPSHOT.asOf}.</Text>}
+          {!atHome && (
+            <Text style={[type.mono, { color: t.ink3, marginTop: 10 }]}>card FX as of {FX_SNAPSHOT.asOf}</Text>
+          )}
         </View>
 
         <View style={styles.footer}>
@@ -103,39 +115,20 @@ export default function Price() {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: theme.bg, paddingHorizontal: 24 },
+  screen: { flex: 1, paddingHorizontal: 24 },
   flex: { flex: 1 },
   body: { flex: 1, paddingTop: 8 },
-  title: { fontSize: 24, fontWeight: '800', color: theme.ink },
-  sub: { fontSize: 14, color: theme.slate, marginTop: 6 },
   amountCard: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    backgroundColor: theme.white,
-    borderWidth: 1,
-    borderColor: theme.line,
-    borderRadius: 14,
-    paddingHorizontal: 16,
+    borderRadius: radius.card,
+    paddingHorizontal: 18,
     paddingVertical: 14,
     marginTop: 24,
   },
-  cur: { fontSize: 20, fontWeight: '700', color: theme.slate },
-  amount: { flex: 1, fontSize: 36, fontWeight: '800', color: theme.ink, padding: 0 },
-  conv: { fontSize: 15, color: theme.green, fontWeight: '600', minHeight: 22, marginTop: 10 },
-  taxnote: {
-    flexDirection: 'row',
-    gap: 9,
-    backgroundColor: theme.white,
-    borderWidth: 1,
-    borderStyle: 'dashed',
-    borderColor: theme.line,
-    borderRadius: 12,
-    padding: 12,
-    marginTop: 14,
-  },
-  taxEmoji: { fontSize: 16 },
-  taxText: { flex: 1, fontSize: 12, lineHeight: 18, color: theme.slate },
-  fxNote: { fontSize: 11, color: theme.slate, marginTop: 10 },
+  cur: { fontFamily: fonts.mono, fontSize: 18 },
+  amount: { flex: 1, fontFamily: fonts.display, fontSize: 40, padding: 0 },
+  taxnote: { flexDirection: 'row', gap: 9, borderRadius: radius.field, padding: 12, marginTop: 14 },
   footer: { paddingBottom: 16, paddingTop: 8 },
 });

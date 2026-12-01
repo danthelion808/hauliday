@@ -15,17 +15,20 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { CameraView, useCameraPermissions, type BarcodeScanningResult } from 'expo-camera';
 import { useTrip } from '../../lib/trip';
 import { useCapture } from '../../lib/capture';
-import { resolveBarcode, getHomeEstimates } from '../../lib/catalog';
-import { Button, TripHeader, BrandMark } from '../../lib/ui';
-import { theme } from '../../lib/theme';
+import { resolveBarcode, getHomeEstimates, getDestEstimate } from '../../lib/catalog';
+import { Button, TripHeader, Wordmark } from '../../lib/ui';
+import { ScanSheet } from '../../lib/ScanSheet';
+import { useTokens, type, radius, fonts } from '../../lib/theme';
 
 export default function ScanTab() {
-  const { home } = useTrip();
-  const { begin } = useCapture();
+  const t = useTokens();
+  const { home, dest, mode } = useTrip();
+  const { session, begin, setDestShelfMinor, clear } = useCapture();
   const { toast } = useLocalSearchParams<{ toast?: string }>();
   const [permission, requestPermission] = useCameraPermissions();
   const [manual, setManual] = useState('');
   const [busy, setBusy] = useState(false);
+  const [sheetOpen, setSheetOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const handled = useRef(false);
@@ -34,8 +37,8 @@ export default function ScanTab() {
   useEffect(() => {
     if (!toast) return;
     setNotice(toast);
-    const t = setTimeout(() => setNotice(null), 3000);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => setNotice(null), 3000);
+    return () => clearTimeout(timer);
   }, [toast]);
 
   async function handleGtin(gtin: string) {
@@ -45,9 +48,18 @@ export default function ScanTab() {
     setError(null);
     try {
       const variant = await resolveBarcode(gtin);
-      const estimates = variant ? await getHomeEstimates(variant.variantId, home.code) : null;
-      begin({ gtin, variant, home: estimates });
-      router.push('/product');
+      const abroad = mode === 'abroad' && !!dest;
+      const [estimates, destEst] = variant
+        ? await Promise.all([
+            getHomeEstimates(variant.variantId, home.code),
+            abroad && dest ? getDestEstimate(variant.variantId, dest.code) : Promise.resolve(null),
+          ])
+        : [null, null];
+      begin({ gtin, variant, home: estimates, dest: destEst });
+      // Abroad with a known product: answer over the camera. Home mode keeps
+      // its per-store comparison; unknown barcodes go to the product screen.
+      if (variant && abroad) setSheetOpen(true);
+      else router.push('/product');
     } catch {
       setError("Couldn't look that up. Check your connection and try again.");
     } finally {
@@ -60,74 +72,102 @@ export default function ScanTab() {
     if (r.data) void handleGtin(r.data.trim());
   };
 
+  const closeSheet = () => {
+    setSheetOpen(false);
+    clear();
+  };
+
   const canRequest = permission?.canAskAgain ?? true;
+  const showSheet = sheetOpen && !!session?.variant && !!dest;
 
   return (
-    <SafeAreaView style={styles.screen} edges={['top', 'left', 'right']}>
-      <KeyboardAvoidingView
-        style={styles.flex}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      >
+    <SafeAreaView style={[styles.screen, { backgroundColor: t.paper }]} edges={['top', 'left', 'right']}>
+      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <View style={styles.brandRow}>
-          <BrandMark />
+          <Wordmark />
         </View>
         {notice ? (
-          <View style={styles.toast}>
-            <Text style={styles.toastText}>{notice}</Text>
+          <View style={[styles.toast, { backgroundColor: t.sageTint }]}>
+            <Text style={[type.smallStrong, { color: t.onSageTint, textAlign: 'center' }]}>{notice}</Text>
           </View>
         ) : null}
         <TripHeader />
 
-        <View style={styles.camWrap}>
+        <View style={[styles.camWrap, { backgroundColor: t.shell }]}>
           {permission?.granted ? (
             <CameraView
               style={StyleSheet.absoluteFill}
               barcodeScannerSettings={{ barcodeTypes: ['ean13', 'ean8', 'upc_a', 'upc_e', 'qr'] }}
-              onBarcodeScanned={busy ? undefined : onBarcode}
+              onBarcodeScanned={busy || showSheet ? undefined : onBarcode}
             />
           ) : (
             <View style={styles.permBox}>
               {!permission ? (
-                <ActivityIndicator color={theme.white} />
+                <ActivityIndicator color={t.onShell} />
               ) : (
                 <>
-                  <Text style={styles.permText}>Camera access is needed to scan barcodes.</Text>
+                  <Text style={[type.body, { color: t.onShell, textAlign: 'center' }]}>
+                    Camera access is needed to scan barcodes.
+                  </Text>
                   <Button
                     title={canRequest ? 'Allow camera' : 'Open Settings'}
-                    onPress={() =>
-                      canRequest ? void requestPermission() : void Linking.openSettings()
-                    }
+                    onPress={() => (canRequest ? void requestPermission() : void Linking.openSettings())}
                   />
                 </>
               )}
             </View>
           )}
-          <View style={styles.reticle} pointerEvents="none" />
+          {!showSheet ? <View style={styles.reticle} pointerEvents="none" /> : null}
+          {showSheet && session && dest ? (
+            <ScanSheet
+              session={session}
+              destCode={dest.code}
+              homeCurrency={home.currency}
+              homeName={home.name}
+              onSame={() => {
+                const p = session.dest?.estimate.price;
+                if (!p) return;
+                setDestShelfMinor(p.amountMinor, true);
+                setSheetOpen(false);
+                router.push('/result');
+              }}
+              onDifferent={() => {
+                setSheetOpen(false);
+                router.push('/price');
+              }}
+              onDetails={() => {
+                setSheetOpen(false);
+                router.push('/product');
+              }}
+              onClose={closeSheet}
+            />
+          ) : null}
         </View>
 
-        <Text style={[styles.hint, error && styles.hintError]}>
+        <Text style={[type.small, { textAlign: 'center', color: error ? t.danger : t.ink3 }]}>
           {error ?? (busy ? 'Looking it up…' : 'Point at the barcode on the package.')}
         </Text>
 
         <View style={styles.manual}>
-          <Text style={styles.manualLabel}>No camera? Type the barcode.</Text>
           <View style={styles.manualRow}>
             <TextInput
-              style={styles.input}
+              style={[styles.input, { backgroundColor: t.surface, color: t.ink }]}
               value={manual}
               onChangeText={setManual}
-              placeholder="e.g. 4909978120757"
+              placeholder="No camera? Type the barcode"
+              placeholderTextColor={t.ink3}
               keyboardType="number-pad"
               editable={!busy}
               returnKeyType="search"
               onSubmitEditing={() => void handleGtin(manual.trim())}
             />
             <Pressable
-              style={[styles.go, (!manual || busy) && styles.goDisabled]}
+              style={[styles.go, { backgroundColor: t.hero }, (!manual || busy) && { opacity: 0.4 }]}
               disabled={!manual || busy}
               onPress={() => void handleGtin(manual.trim())}
+              accessibilityRole="button"
             >
-              <Text style={styles.goText}>Look up</Text>
+              <Text style={[type.smallStrong, { color: t.onHero }]}>Look up</Text>
             </Pressable>
           </View>
         </View>
@@ -137,14 +177,12 @@ export default function ScanTab() {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: theme.bg, paddingHorizontal: 20, paddingTop: 8 },
+  screen: { flex: 1, paddingHorizontal: 20, paddingTop: 8 },
   flex: { flex: 1, gap: 10 },
   brandRow: { paddingTop: 4 },
-  toast: { backgroundColor: '#E4F3EA', borderRadius: 10, padding: 10 },
-  toastText: { color: theme.green, fontWeight: '700', fontSize: 13, textAlign: 'center' },
-  camWrap: { flex: 1, borderRadius: 18, overflow: 'hidden', backgroundColor: '#1D1D22' },
+  toast: { borderRadius: radius.field, padding: 10 },
+  camWrap: { flex: 1, borderRadius: radius.card, overflow: 'hidden' },
   permBox: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 14, padding: 24 },
-  permText: { color: theme.white, textAlign: 'center', fontSize: 14 },
   reticle: {
     position: 'absolute',
     top: '30%',
@@ -152,32 +190,18 @@ const styles = StyleSheet.create({
     left: '12%',
     right: '12%',
     borderWidth: 2,
-    borderColor: 'rgba(255,255,255,0.7)',
+    borderColor: 'rgba(244,239,230,0.7)',
     borderRadius: 14,
   },
-  hint: { textAlign: 'center', color: theme.slate, fontSize: 13 },
-  hintError: { color: theme.coral, fontWeight: '600' },
-  manual: { paddingBottom: 12, gap: 8 },
-  manualLabel: { fontSize: 12, color: theme.slate },
+  manual: { paddingBottom: 12 },
   manualRow: { flexDirection: 'row', gap: 8 },
   input: {
     flex: 1,
-    borderWidth: 1,
-    borderColor: theme.line,
-    borderRadius: 11,
-    paddingHorizontal: 12,
-    paddingVertical: 12,
-    fontSize: 16,
-    backgroundColor: theme.white,
-    color: theme.ink,
-  },
-  go: {
-    backgroundColor: theme.coral,
-    borderRadius: 11,
+    borderRadius: radius.pill,
     paddingHorizontal: 16,
-    justifyContent: 'center',
-    minHeight: 44,
+    paddingVertical: 12,
+    fontSize: 15,
+    fontFamily: fonts.mono,
   },
-  goDisabled: { opacity: 0.45 },
-  goText: { color: theme.white, fontWeight: '700' },
+  go: { borderRadius: radius.pill, paddingHorizontal: 18, justifyContent: 'center', minHeight: 46 },
 });

@@ -19,7 +19,7 @@ export function useOpenVariant() {
     } catch {
       // navigate anyway rather than trap the user
     }
-    begin({ gtin: gtin ?? '', variant, home: estimates });
+    begin({ gtin: gtin ?? '', variant, home: estimates, dest: null });
     router.push('/product');
   };
 }
