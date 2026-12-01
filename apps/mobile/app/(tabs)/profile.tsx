@@ -5,7 +5,6 @@ import {
   Image,
   TextInput,
   Pressable,
-  StyleSheet,
   ScrollView,
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -28,17 +27,19 @@ import {
 } from '../../lib/profile';
 import { useTrip } from '../../lib/trip';
 import { HOME_MARKETS, marketByCode } from '../../lib/markets';
-import { Button } from '../../lib/ui';
-import { theme } from '../../lib/theme';
+import { Button, Icon, Wordmark, Pill } from '../../lib/ui';
+import { useTokens, makeStyles, fonts, type, radius } from '../../lib/theme';
 
-const TIER: Record<TrustTier, { label: string; emoji: string }> = {
-  new: { label: 'New', emoji: '🌱' },
-  trusted: { label: 'Trusted', emoji: '✅' },
-  verified: { label: 'Verified', emoji: '⭐️' },
-  flagged: { label: 'Flagged', emoji: '⚠️' },
+const TIER: Record<TrustTier, { label: string; tone: 'stone' | 'sage' | 'hero' | 'butter' }> = {
+  new: { label: 'New', tone: 'stone' },
+  trusted: { label: 'Trusted', tone: 'sage' },
+  verified: { label: 'Verified', tone: 'hero' },
+  flagged: { label: 'Flagged', tone: 'butter' },
 };
 
 export default function ProfileTab() {
+  const t = useTokens();
+  const styles = useStyles();
   const { user, email, isAnonymous, loading } = useAuthUser();
   const [busy, setBusy] = useState(false);
 
@@ -64,7 +65,7 @@ export default function ProfileTab() {
   if (loading) {
     return (
       <SafeAreaView style={styles.screen} edges={['top', 'left', 'right']}>
-        <ActivityIndicator style={{ marginTop: 40 }} color={theme.coral} />
+        <ActivityIndicator style={{ marginTop: 40 }} color={t.hero} />
       </SafeAreaView>
     );
   }
@@ -73,12 +74,7 @@ export default function ProfileTab() {
     return (
       <SafeAreaView style={styles.screen} edges={['top', 'left', 'right']}>
         <View style={styles.landingBody}>
-          <Image
-            source={require('../../assets/logo-vertical.png')}
-            style={styles.landingLogo}
-            resizeMode="contain"
-            accessibilityLabel="Hauliday"
-          />
+          <Wordmark size={48} />
           <Text style={styles.landingTagline}>Know before you haul.</Text>
           <Text style={styles.landingSub}>
             You're browsing anonymously. Sign in to save your watchlist and contributions across
@@ -143,6 +139,8 @@ function ProfileView({
   onSignOut: () => void;
   busy: boolean;
 }) {
+  const t = useTokens();
+  const styles = useStyles();
   const [profile, setProfile] = useState<ProfileForm | null>(null);
   const [stats, setStats] = useState<ProfileStats | null>(null);
   const [loading, setLoading] = useState(true);
@@ -159,7 +157,7 @@ function ProfileView({
   if (loading || !profile) {
     return (
       <SafeAreaView style={styles.screen} edges={['top', 'left', 'right']}>
-        <ActivityIndicator style={{ marginTop: 40 }} color={theme.coral} />
+        <ActivityIndicator style={{ marginTop: 40 }} color={t.hero} />
       </SafeAreaView>
     );
   }
@@ -188,16 +186,8 @@ function ProfileView({
           <Text style={styles.heroName}>{name || 'Your profile'}</Text>
           <Text style={styles.heroEmail}>{email}</Text>
           <View style={styles.heroChips}>
-            <View style={styles.metaChip}>
-              <Text style={styles.metaChipText}>
-                {homeMarket.flag} {homeMarket.name}
-              </Text>
-            </View>
-            <View style={styles.metaChip}>
-              <Text style={styles.metaChipText}>
-                {tier.emoji} {tier.label} contributor
-              </Text>
-            </View>
+            <Pill label={`${homeMarket.flag} ${homeMarket.name}`} />
+            <Pill label={`${tier.label.toLowerCase()} contributor`} tone={tier.tone} />
           </View>
           {memberSince && <Text style={styles.memberSince}>Member since {memberSince}</Text>}
           <View style={styles.editWrap}>
@@ -207,11 +197,9 @@ function ProfileView({
 
         {/* Stat tiles */}
         <View style={styles.stats}>
-          <Stat n={stats?.contributions ?? 0} label="Contributions" />
-          <View style={styles.statDivider} />
-          <Stat n={stats?.watchlist ?? 0} label="Watchlist" />
-          <View style={styles.statDivider} />
-          <Stat n={tier.label} label="Trust" small />
+          <Stat n={stats?.contributions ?? 0} label="contributions" />
+          <Stat n={stats?.watchlist ?? 0} label="saved" />
+          <Stat n={tier.label} label="trust" small />
         </View>
 
         {/* About */}
@@ -235,8 +223,11 @@ function ProfileView({
 
         {/* Nav + sign out */}
         <Pressable style={styles.navRow} onPress={() => router.push('/history')}>
-          <Text style={styles.navRowText}>🧾 Your contributions</Text>
-          <Text style={styles.navChev}>›</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            <Icon name="list" size={18} color={t.hero} />
+            <Text style={styles.navRowText}>Your contributions</Text>
+          </View>
+          <Icon name="chevron-right" size={18} color={t.ink3} />
         </Pressable>
 
         <View style={styles.signOut}>
@@ -248,6 +239,8 @@ function ProfileView({
 }
 
 function Stat({ n, label, small }: { n: number | string; label: string; small?: boolean }) {
+  const t = useTokens();
+  const styles = useStyles();
   return (
     <View style={styles.stat}>
       <Text style={[styles.statN, small && styles.statNsmall]}>{n}</Text>
@@ -257,6 +250,8 @@ function Stat({ n, label, small }: { n: number | string; label: string; small?: 
 }
 
 function DetailRow({ k, v, last }: { k: string; v: string; last?: boolean }) {
+  const t = useTokens();
+  const styles = useStyles();
   return (
     <View style={[styles.detailRow, !last && styles.detailRowBorder]}>
       <Text style={styles.detailK}>{k}</Text>
@@ -266,6 +261,8 @@ function DetailRow({ k, v, last }: { k: string; v: string; last?: boolean }) {
 }
 
 function ProfileEditor({ userId, user, onDone }: { userId: string; user: User; onDone: () => void }) {
+  const t = useTokens();
+  const styles = useStyles();
   const { home, setHome } = useTrip();
   const [form, setForm] = useState<ProfileForm>(emptyProfile);
   const [loading, setLoading] = useState(true);
@@ -299,7 +296,7 @@ function ProfileEditor({ userId, user, onDone }: { userId: string; user: User; o
   if (loading) {
     return (
       <SafeAreaView style={styles.screen} edges={['top', 'left', 'right']}>
-        <ActivityIndicator style={{ marginTop: 40 }} color={theme.coral} />
+        <ActivityIndicator style={{ marginTop: 40 }} color={t.hero} />
       </SafeAreaView>
     );
   }
@@ -346,7 +343,7 @@ function ProfileEditor({ userId, user, onDone }: { userId: string; user: User; o
             value={isPreset ? '' : form.gender}
             onChangeText={set('gender')}
             placeholder="Or self-describe"
-            placeholderTextColor={theme.slate}
+            placeholderTextColor={t.ink3}
           />
 
           <Text style={styles.label}>Home market</Text>
@@ -396,106 +393,92 @@ function Field({
   placeholder?: string;
   style?: object;
 }) {
+  const t = useTokens();
+  const styles = useStyles();
   return (
     <View style={[styles.fieldWrap, style]}>
       <Text style={styles.label}>{label}</Text>
-      <TextInput style={styles.input} placeholderTextColor={theme.slate} {...props} />
+      <TextInput style={styles.input} placeholderTextColor={t.ink3} {...props} />
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: theme.bg, paddingHorizontal: 24, paddingTop: 12 },
+const useStyles = makeStyles((t) => ({
+  screen: { flex: 1, backgroundColor: t.paper, paddingHorizontal: 20, paddingTop: 12 },
   footer: { flex: 1, justifyContent: 'flex-end', paddingBottom: 24 },
-  landingBody: { flex: 1, justifyContent: 'center', alignItems: 'center', gap: 10 },
-  landingLogo: { width: 200, height: 254, marginBottom: 4 },
-  landingTagline: { fontSize: 18, fontWeight: '700', color: theme.coral, textAlign: 'center' },
-  landingSub: { fontSize: 14, lineHeight: 21, color: theme.slate, textAlign: 'center', marginTop: 4 },
+  landingBody: { flex: 1, justifyContent: 'center', gap: 12 },
+  landingTagline: { ...type.title, color: t.hero },
+  landingSub: { ...type.body, color: t.ink2 },
 
   // Social header
   hero: { alignItems: 'center', paddingTop: 8, gap: 6 },
-  heroAvatar: { width: 88, height: 88, borderRadius: 44, backgroundColor: theme.line },
-  avatarFallback: { alignItems: 'center', justifyContent: 'center' },
-  avatarInitial: { fontSize: 34, fontWeight: '800', color: theme.white },
-  heroName: { fontSize: 22, fontWeight: '800', color: theme.ink, marginTop: 6 },
-  heroEmail: { fontSize: 13, color: theme.slate },
+  heroAvatar: { width: 88, height: 88, borderRadius: 44, backgroundColor: t.surface3 },
+  avatarFallback: { alignItems: 'center', justifyContent: 'center', backgroundColor: t.hero },
+  avatarInitial: { fontFamily: fonts.display, fontSize: 36, color: t.onHero },
+  heroName: { ...type.title, color: t.ink, marginTop: 6 },
+  heroEmail: { ...type.mono, color: t.ink3 },
   heroChips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'center', marginTop: 8 },
-  metaChip: { backgroundColor: theme.white, borderWidth: 1, borderColor: theme.line, borderRadius: 20, paddingHorizontal: 12, paddingVertical: 6 },
-  metaChipText: { fontSize: 13, fontWeight: '600', color: theme.ink },
-  memberSince: { fontSize: 12, color: theme.slate, marginTop: 6 },
+  memberSince: { ...type.small, color: t.ink3, marginTop: 6 },
   editWrap: { alignSelf: 'stretch', marginTop: 14 },
 
-  // Stats
-  stats: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: theme.white,
-    borderWidth: 1,
-    borderColor: theme.line,
-    borderRadius: 16,
-    paddingVertical: 16,
-    marginTop: 20,
-  },
-  stat: { flex: 1, alignItems: 'center', gap: 3 },
-  statDivider: { width: 1, alignSelf: 'stretch', backgroundColor: theme.line, marginVertical: 6 },
-  statN: { fontSize: 22, fontWeight: '800', color: theme.ink },
-  statNsmall: { fontSize: 15 },
-  statLabel: { fontSize: 11, color: theme.slate, textTransform: 'uppercase', letterSpacing: 0.5 },
+  // Stats — three flat tiles, numbers are heroes
+  stats: { flexDirection: 'row', gap: 8, marginTop: 20 },
+  stat: { flex: 1, alignItems: 'center', gap: 2, backgroundColor: t.surface, borderRadius: radius.card, paddingVertical: 16 },
+  statN: { fontFamily: fonts.display, fontSize: 28, lineHeight: 32, color: t.ink },
+  statNsmall: { fontSize: 18, lineHeight: 32 },
+  statLabel: { ...type.label, color: t.ink3, textTransform: 'none' },
 
   // About
-  sectionLabel: { fontSize: 12, fontWeight: '700', color: theme.slate, textTransform: 'uppercase', letterSpacing: 0.5, marginTop: 24, marginBottom: 8 },
-  card: { backgroundColor: theme.white, borderWidth: 1, borderColor: theme.line, borderRadius: 14, paddingHorizontal: 14 },
-  detailRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 13 },
-  detailRowBorder: { borderBottomWidth: 1, borderBottomColor: theme.line },
-  detailK: { fontSize: 14, color: theme.slate },
-  detailV: { fontSize: 14, fontWeight: '600', color: theme.ink },
-  emptyCard: { backgroundColor: theme.white, borderWidth: 1, borderColor: theme.line, borderStyle: 'dashed', borderRadius: 14, padding: 16, gap: 6 },
-  emptyText: { fontSize: 14, color: theme.slate, lineHeight: 20 },
-  emptyCta: { fontSize: 13, color: theme.coral, fontWeight: '700' },
-  privacyNote: { fontSize: 11, color: theme.slate, marginTop: 10 },
+  sectionLabel: { ...type.label, color: t.ink3, marginTop: 24, marginBottom: 8 },
+  card: { backgroundColor: t.surface, borderRadius: radius.card, paddingHorizontal: 16, paddingVertical: 4 },
+  detailRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 12 },
+  detailRowBorder: {},
+  detailK: { ...type.small, color: t.ink3 },
+  detailV: { ...type.bodyStrong, color: t.ink },
+  emptyCard: { backgroundColor: t.heroTint, borderRadius: radius.card, padding: 16, gap: 6 },
+  emptyText: { ...type.small, color: t.onHeroTint },
+  emptyCta: { ...type.smallStrong, color: t.link },
+  privacyNote: { ...type.small, color: t.ink3, marginTop: 10 },
 
   navRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: theme.white,
-    borderWidth: 1,
-    borderColor: theme.line,
-    borderRadius: 12,
-    padding: 14,
+    backgroundColor: t.surface,
+    borderRadius: radius.field,
+    padding: 15,
     marginTop: 20,
   },
-  navRowText: { fontSize: 15, fontWeight: '600', color: theme.ink },
-  navChev: { fontSize: 20, color: theme.slate },
-  signOut: { marginTop: 16 },
+  navRowText: { ...type.bodyStrong, color: t.ink },
+  navChev: { color: t.ink3 },
+  signOut: { marginTop: 12 },
   historyLink: { alignItems: 'center', paddingVertical: 14 },
-  historyLinkText: { fontSize: 13, color: theme.coral, fontWeight: '700' },
+  historyLinkText: { ...type.smallStrong, color: t.link },
 
   // Editor
   editHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingBottom: 12 },
-  editTitle: { fontSize: 16, fontWeight: '800', color: theme.ink },
-  cancel: { fontSize: 15, color: theme.slate, width: 52 },
-  fieldWrap: { marginTop: 12 },
-  rowTwo: { flexDirection: 'row', gap: 12 },
-  label: { fontSize: 12, fontWeight: '700', color: theme.slate, textTransform: 'uppercase', letterSpacing: 0.5, marginTop: 12, marginBottom: 6 },
+  editTitle: { ...type.heading, color: t.ink },
+  cancel: { ...type.body, color: t.ink3, width: 52 },
+  fieldWrap: { marginTop: 4 },
+  rowTwo: { flexDirection: 'row', gap: 10 },
+  label: { ...type.label, color: t.ink3, marginTop: 14, marginBottom: 6 },
   input: {
-    borderWidth: 1,
-    borderColor: theme.line,
-    borderRadius: 11,
-    paddingHorizontal: 12,
-    paddingVertical: 11,
+    borderRadius: radius.field,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
     fontSize: 15,
-    backgroundColor: theme.white,
-    color: theme.ink,
+    fontFamily: fonts.body,
+    backgroundColor: t.surface,
+    color: t.ink,
   },
-  homeHint: { fontSize: 11, color: theme.slate, marginBottom: 8 },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: { borderWidth: 1, borderColor: theme.line, borderRadius: 20, paddingHorizontal: 14, paddingVertical: 9, backgroundColor: theme.white },
-  chipSel: { borderColor: theme.coral, backgroundColor: '#FDECEE' },
-  chipText: { fontSize: 13, fontWeight: '600', color: theme.slate },
-  chipTextSel: { color: theme.coral },
-  singleHome: { backgroundColor: theme.white, borderWidth: 1, borderColor: theme.line, borderRadius: 12, padding: 14, gap: 3 },
-  singleHomeText: { fontSize: 15, fontWeight: '700', color: theme.ink },
-  singleHomeNote: { fontSize: 12, color: theme.slate },
+  homeHint: { ...type.small, color: t.ink3, marginBottom: 8 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 8 },
+  chip: { borderRadius: radius.pill, paddingHorizontal: 14, paddingVertical: 9, backgroundColor: t.surface },
+  chipSel: { backgroundColor: t.hero },
+  chipText: { ...type.smallStrong, color: t.ink },
+  chipTextSel: { color: t.onHero },
+  singleHome: { backgroundColor: t.surface, borderRadius: radius.field, padding: 14, gap: 3 },
+  singleHomeText: { ...type.bodyStrong, color: t.ink },
+  singleHomeNote: { ...type.small, color: t.ink3 },
   actions: { marginTop: 24 },
-});
+}));

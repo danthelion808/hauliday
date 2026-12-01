@@ -1,4 +1,5 @@
-import { useColorScheme, Platform, type TextStyle } from 'react-native';
+import { useMemo } from 'react';
+import { useColorScheme, Platform, StyleSheet, type TextStyle } from 'react-native';
 
 /**
  * ss-2 tokens for Hauliday (D-044). Mirrors Sessionist's `--ss-*` vars
@@ -122,6 +123,21 @@ export const fonts = {
   mono: 'JetBrainsMono-Regular',
   monoMedium: 'JetBrainsMono-Medium',
 } as const;
+
+/**
+ * Scheme-aware StyleSheet: define styles from tokens once, get the paper or
+ * stage version in the component. `const useStyles = makeStyles((t) => ({...}))`
+ * then `const styles = useStyles()`.
+ */
+export function makeStyles<T extends StyleSheet.NamedStyles<T>>(
+  build: (t: Tokens) => T,
+): () => T {
+  const cache: Partial<Record<'light' | 'dark', T>> = {};
+  return function useStyles(): T {
+    const t = useTokens();
+    return useMemo(() => (cache[t.scheme] ??= StyleSheet.create(build(t))), [t]);
+  };
+}
 
 /** Type ramp. Numbers are heroes: big prices use display. */
 export const type = {

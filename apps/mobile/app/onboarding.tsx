@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Text, View, TextInput, Pressable, StyleSheet, KeyboardAvoidingView, Platform } from 'react-native';
+import { Text, View, TextInput, Pressable, KeyboardAvoidingView, Platform } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { useAuthUser } from '../lib/auth';
@@ -13,13 +13,15 @@ import {
   type ProfileForm,
 } from '../lib/profile';
 import { Button } from '../lib/ui';
-import { theme } from '../lib/theme';
+import { useTokens, makeStyles, fonts, type, radius } from '../lib/theme';
 
 const STEPS = ['name', 'birthYear', 'gender', 'home'] as const;
 type Step = (typeof STEPS)[number];
 const OPTIONAL: Step[] = ['birthYear', 'gender'];
 
 export default function Onboarding() {
+  const t = useTokens();
+  const styles = useStyles();
   const { user, isAnonymous, loading } = useAuthUser();
   const { home, setHome, dest } = useTrip();
   const [form, setForm] = useState<ProfileForm>(emptyProfile);
@@ -75,7 +77,7 @@ export default function Onboarding() {
                 value={form.displayName}
                 onChangeText={set('displayName')}
                 placeholder="Your name"
-                placeholderTextColor={theme.slate}
+                placeholderTextColor={t.ink3}
                 autoFocus
               />
             </StepScaffold>
@@ -88,7 +90,7 @@ export default function Onboarding() {
                 value={form.birthYear}
                 onChangeText={set('birthYear')}
                 placeholder="e.g. 1990"
-                placeholderTextColor={theme.slate}
+                placeholderTextColor={t.ink3}
                 keyboardType="number-pad"
                 maxLength={4}
                 autoFocus
@@ -153,6 +155,7 @@ export default function Onboarding() {
 }
 
 function StepScaffold({ title, hint, children }: { title: string; hint: string; children: React.ReactNode }) {
+  const styles = useStyles();
   return (
     <View style={{ gap: 10 }}>
       <Text style={styles.title}>{title}</Text>
@@ -162,31 +165,30 @@ function StepScaffold({ title, hint, children }: { title: string; hint: string; 
   );
 }
 
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: theme.bg, paddingHorizontal: 24, paddingTop: 8 },
+const useStyles = makeStyles((t) => ({
+  screen: { flex: 1, backgroundColor: t.paper, paddingHorizontal: 24, paddingTop: 8 },
   flex: { flex: 1 },
   progress: { flexDirection: 'row', gap: 6, paddingTop: 8 },
-  dot: { flex: 1, height: 4, borderRadius: 2, backgroundColor: theme.line },
-  dotActive: { backgroundColor: theme.coral },
+  dot: { flex: 1, height: 4, borderRadius: 2, backgroundColor: t.surface3 },
+  dotActive: { backgroundColor: t.hero },
   body: { flex: 1, justifyContent: 'center' },
-  title: { fontSize: 26, fontWeight: '800', color: theme.ink },
-  hint: { fontSize: 14, color: theme.slate, lineHeight: 20 },
+  title: { ...type.title, color: t.ink },
+  hint: { ...type.body, color: t.ink3 },
   input: {
-    borderWidth: 1,
-    borderColor: theme.line,
-    borderRadius: 12,
-    paddingHorizontal: 14,
+    borderRadius: radius.field,
+    paddingHorizontal: 16,
     paddingVertical: 14,
-    fontSize: 18,
-    backgroundColor: theme.white,
-    color: theme.ink,
+    fontSize: 20,
+    fontFamily: fonts.display,
+    backgroundColor: t.surface,
+    color: t.ink,
   },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: { borderWidth: 1, borderColor: theme.line, borderRadius: 20, paddingHorizontal: 16, paddingVertical: 11, backgroundColor: theme.white },
-  chipSel: { borderColor: theme.coral, backgroundColor: '#FDECEE' },
-  chipText: { fontSize: 14, fontWeight: '600', color: theme.slate },
-  chipTextSel: { color: theme.coral },
+  chip: { borderRadius: radius.pill, paddingHorizontal: 16, paddingVertical: 11, backgroundColor: t.surface },
+  chipSel: { backgroundColor: t.hero },
+  chipText: { ...type.smallStrong, color: t.ink },
+  chipTextSel: { color: t.onHero },
   footer: { paddingBottom: 24 },
   subRow: { flexDirection: 'row', alignItems: 'center', marginTop: 14 },
-  link: { fontSize: 14, color: theme.coral, fontWeight: '700' },
-});
+  link: { ...type.smallStrong, color: t.link },
+}));
