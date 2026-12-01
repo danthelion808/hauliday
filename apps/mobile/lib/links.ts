@@ -24,6 +24,14 @@ async function read(): Promise<PendingLink[]> {
 
 const KNOWN: ReadonlySet<string> = new Set(['linked', 'proposed', 'already_proposed', 'already_known']);
 
+/*
+ * Known gap (D-043, agreed 2026-12-02): agreement is a raw count of two distinct
+ * proposer ids, and anon users are real auth users, so one person with two anon
+ * sessions can confirm their own link. Accepted for Iteration 1. Follow-up:
+ * weight agreement by observer_trust inside propose_identifier_link (e.g. the
+ * sum of proposer trust scores must clear a threshold) rather than counting heads.
+ */
+
 /**
  * Send queued link proposals. Like observations, a proposal made in a basement
  * waits on the phone until there's signal (#6). The server decides whether it

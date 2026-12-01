@@ -41,6 +41,17 @@ Phase 2 recognition (D-040): the seed prices and the barcode-less Thai catalogue
    on `identifier`) if none exists. `product.tsx` unknown-barcode state: "We haven't matched this
    barcode yet", catalogue search, "this one" to propose; proposals queue offline like observations.
 
+## Known gaps, accepted (2026-12-02)
+
+- **Barcode-link agreement counts heads, not trust.** Two distinct proposer ids resolve a barcode, and
+  anon users are real auth users, so one person with two anon sessions can confirm their own link.
+  Accepted for now; follow-up is to weight agreement by `observer_trust` inside
+  `propose_identifier_link` (sum of proposer trust must clear a threshold).
+- **The tax-free basket counts everything scanned at the shop**, with a "not buying it" toggle on the
+  verdict screen. It can overstate actual spend; good enough for a meter.
+- **Tax-free thresholds** (TH ฿2,000, JP ¥5,000 per shop per day) are unverified as of 2026-12 and
+  marked so in `lib/markets.ts`.
+
 ## Out of scope
 
 Recognition (Phase 2), grounded catalogue fill (Phase 3), flagging/disputes for already-synced
