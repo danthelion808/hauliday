@@ -1,5 +1,14 @@
 import type { ReactNode } from 'react';
-import { Text, View, Pressable, StyleSheet, type ViewStyle, type StyleProp } from 'react-native';
+import {
+  Text,
+  View,
+  Pressable,
+  TextInput,
+  StyleSheet,
+  type ViewStyle,
+  type StyleProp,
+  type TextInputProps,
+} from 'react-native';
 import { router } from 'expo-router';
 import { Feather } from '@expo/vector-icons';
 import { format, type Money } from '@hauliday/money';
@@ -230,7 +239,62 @@ export function Label({ children }: { children: ReactNode }) {
   return <Text style={[type.label, { color: t.ink3 }]}>{children}</Text>;
 }
 
+/** Selectable flat row: selected = hero tint + check (no borders, D-044). */
+export function SelectRow({
+  selected,
+  onPress,
+  children,
+  accessibilityLabel,
+}: {
+  selected: boolean;
+  onPress: () => void;
+  children: ReactNode;
+  accessibilityLabel?: string;
+}) {
+  const t = useTokens();
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityState={{ selected }}
+      accessibilityLabel={accessibilityLabel}
+      style={({ pressed }) => [
+        s.selectRow,
+        { backgroundColor: selected ? t.heroTint : t.surface, opacity: pressed ? 0.85 : 1 },
+      ]}
+    >
+      <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12 }}>{children}</View>
+      {selected ? <Feather name="check" size={18} color={t.onHeroTint} /> : null}
+    </Pressable>
+  );
+}
+
+/** Text field on a flat surface. */
+export function Field(props: TextInputProps) {
+  const t = useTokens();
+  return (
+    <TextInput
+      placeholderTextColor={t.ink3}
+      {...props}
+      style={[s.field, { backgroundColor: t.surface, color: t.ink }, props.style]}
+    />
+  );
+}
+
+/** Screen title + optional lede, in ss-2 type. */
+export function ScreenTitle({ title, lede }: { title: string; lede?: string }) {
+  const t = useTokens();
+  return (
+    <View style={{ gap: 6 }}>
+      <Text style={[type.title, { color: t.ink }]}>{title}</Text>
+      {lede ? <Text style={[type.body, { color: t.ink3 }]}>{lede}</Text> : null}
+    </View>
+  );
+}
+
 const s = StyleSheet.create({
+  selectRow: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: radius.field, padding: 15 },
+  field: { borderRadius: radius.field, paddingHorizontal: 14, paddingVertical: 12, fontSize: 15, fontFamily: fonts.body },
   segment: { flexDirection: 'row', borderRadius: radius.pill, padding: 3 },
   segItem: { flex: 1, alignItems: 'center', borderRadius: radius.pill, paddingVertical: 8 },
   trip: {

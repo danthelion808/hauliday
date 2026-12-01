@@ -1,33 +1,28 @@
-import { Text, View, Pressable, StyleSheet, ScrollView } from 'react-native';
+import { Text, View, StyleSheet, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { useTrip, HOME_MARKETS } from '../lib/trip';
-import { Button } from '../lib/ui';
-import { theme } from '../lib/theme';
+import { Button, ScreenTitle, SelectRow } from '../lib/ui';
+import { useTokens, type } from '../lib/theme';
 
 export default function HomeCountry() {
+  const t = useTokens();
   const { home, setHome } = useTrip();
 
   return (
-    <SafeAreaView style={styles.screen}>
-      <Text style={styles.title}>Where do you shop at home?</Text>
-      <Text style={styles.hint}>We compare foreign prices against your home market.</Text>
-      <ScrollView style={styles.list} contentContainerStyle={{ gap: 10 }}>
-        {HOME_MARKETS.map((m) => {
-          const selected = m.code === home.code;
-          return (
-            <Pressable
-              key={m.code}
-              style={[styles.row, selected && styles.rowSel]}
-              onPress={() => setHome(m)}
-            >
-              <Text style={styles.flag}>{m.flag}</Text>
-              <Text style={styles.name}>{m.name}</Text>
-              {selected && <Text style={styles.tick}>✓</Text>}
-            </Pressable>
-          );
-        })}
-        <Text style={styles.soon}>More home markets coming soon.</Text>
+    <SafeAreaView style={[styles.screen, { backgroundColor: t.paper }]} edges={['bottom', 'left', 'right']}>
+      <ScreenTitle title="Where do you shop at home?" lede="We compare foreign prices against your home market." />
+      <ScrollView style={styles.list} contentContainerStyle={{ gap: 8 }}>
+        {HOME_MARKETS.map((m) => (
+          <SelectRow key={m.code} selected={m.code === home.code} onPress={() => setHome(m)}>
+            <Text style={{ fontSize: 22 }}>{m.flag}</Text>
+            <Text style={[type.bodyStrong, { color: t.ink }]}>{m.name}</Text>
+            <Text style={[type.mono, { color: t.ink3 }]}>{m.currency}</Text>
+          </SelectRow>
+        ))}
+        <Text style={[type.small, { color: t.ink3, paddingHorizontal: 4, paddingTop: 4 }]}>
+          More home markets coming soon.
+        </Text>
       </ScrollView>
       <View style={styles.footer}>
         <Button title="Continue" onPress={() => router.push('/dest-country')} />
@@ -37,24 +32,7 @@ export default function HomeCountry() {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: theme.bg, paddingHorizontal: 24, paddingTop: 12 },
-  title: { fontSize: 24, fontWeight: '800', color: theme.ink, marginTop: 8 },
-  hint: { fontSize: 14, color: theme.slate, marginTop: 6, marginBottom: 16 },
-  list: { flex: 1 },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    backgroundColor: theme.white,
-    borderWidth: 1,
-    borderColor: theme.line,
-    borderRadius: 12,
-    padding: 14,
-  },
-  rowSel: { borderColor: theme.coral },
-  flag: { fontSize: 22 },
-  name: { fontSize: 15, fontWeight: '600', color: theme.ink },
-  tick: { marginLeft: 'auto', color: theme.green, fontWeight: '800' },
-  soon: { fontSize: 12, color: theme.slate, paddingHorizontal: 4, paddingTop: 4 },
-  footer: { paddingBottom: 24, paddingTop: 8 },
+  screen: { flex: 1, paddingHorizontal: 20, paddingTop: 8 },
+  list: { flex: 1, marginTop: 18 },
+  footer: { paddingBottom: 16, paddingTop: 8 },
 });

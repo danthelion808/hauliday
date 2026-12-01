@@ -4,8 +4,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from 'expo-router';
 import { format, money, isCurrencyCode } from '@hauliday/money';
 import { pending, flush, type PendingObservation } from '../lib/queue';
-import { Button } from '../lib/ui';
-import { theme } from '../lib/theme';
+import { Button, Card, ChannelPill, Pill, Icon } from '../lib/ui';
+import { useTokens, type } from '../lib/theme';
 
 function fmtAmount(it: PendingObservation): string {
   return isCurrencyCode(it.currency)
@@ -18,6 +18,7 @@ function seenAgo(dateISO: string): string {
 }
 
 export default function History() {
+  const t = useTokens();
   const [items, setItems] = useState<PendingObservation[]>([]);
   const [busy, setBusy] = useState(false);
 
@@ -38,52 +39,52 @@ export default function History() {
   }
 
   return (
-    <SafeAreaView style={styles.screen} edges={['bottom', 'left', 'right']}>
-      <Text style={styles.sub}>
-        {items.length === 0
-          ? 'Everything is synced. Prices you share sync automatically when you have signal.'
-          : `${items.length} price${items.length === 1 ? '' : 's'} waiting to sync.`}
-      </Text>
-
-      <ScrollView style={styles.list} contentContainerStyle={{ gap: 10 }}>
-        {items.map((it) => (
-          <View key={it.localId} style={styles.row}>
-            <View>
-              <Text style={styles.rowMain}>
-                {fmtAmount(it)} · {it.channel === 'in_store' ? 'in-store' : 'online'}
-              </Text>
-              <Text style={styles.rowSub}>seen {seenAgo(it.observedOn)}</Text>
-            </View>
-            <Text style={styles.pendingTag}>pending</Text>
-          </View>
-        ))}
-      </ScrollView>
-
-      {items.length > 0 && (
-        <View style={styles.footer}>
-          <Button title={busy ? 'Syncing…' : 'Sync now'} onPress={() => void sync()} disabled={busy} />
+    <SafeAreaView style={[styles.screen, { backgroundColor: t.paper }]} edges={['bottom', 'left', 'right']}>
+      {items.length === 0 ? (
+        <View style={styles.empty}>
+          <Icon name="check-circle" size={34} color={t.onSageTint} />
+          <Text style={[type.heading, { color: t.ink, textAlign: 'center' }]}>Everything's synced</Text>
+          <Text style={[type.body, { color: t.ink3, textAlign: 'center' }]}>
+            Prices you share go up on their own as soon as you have signal.
+          </Text>
         </View>
+      ) : (
+        <>
+          <Text style={[type.title, { color: t.ink }]}>{items.length}</Text>
+          <Text style={[type.body, { color: t.ink3, marginBottom: 14 }]}>
+            price{items.length === 1 ? '' : 's'} waiting for signal
+          </Text>
+          <ScrollView style={styles.list} contentContainerStyle={{ gap: 8 }}>
+            {items.map((it) => (
+              <Card key={it.localId} style={styles.row}>
+                <View style={{ flex: 1, gap: 4 }}>
+                  <Text style={[type.bodyStrong, { color: t.ink }]}>{fmtAmount(it)}</Text>
+                  <Text style={[type.mono, { color: t.ink3 }]}>
+                    {[it.retailerName ?? it.placeName ?? it.storeName, `seen ${seenAgo(it.observedOn)}`]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </Text>
+                </View>
+                <View style={{ alignItems: 'flex-end', gap: 6 }}>
+                  <ChannelPill channel={it.channel} />
+                  <Pill label="pending" tone="butter" />
+                </View>
+              </Card>
+            ))}
+          </ScrollView>
+          <View style={styles.footer}>
+            <Button title={busy ? 'Syncing…' : 'Sync now'} onPress={() => void sync()} disabled={busy} />
+          </View>
+        </>
       )}
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: theme.bg, paddingHorizontal: 24, paddingTop: 12 },
-  sub: { fontSize: 14, color: theme.slate, marginBottom: 14 },
+  screen: { flex: 1, paddingHorizontal: 20, paddingTop: 12 },
+  empty: { flex: 1, justifyContent: 'center', alignItems: 'center', gap: 10, paddingHorizontal: 20 },
   list: { flex: 1 },
-  row: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    backgroundColor: theme.white,
-    borderWidth: 1,
-    borderColor: theme.line,
-    borderRadius: 12,
-    padding: 14,
-  },
-  rowMain: { fontSize: 15, fontWeight: '600', color: theme.ink },
-  rowSub: { fontSize: 12, color: theme.slate, marginTop: 2 },
-  pendingTag: { fontSize: 11, fontWeight: '700', color: '#C99A4A' },
-  footer: { paddingBottom: 24, paddingTop: 8 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  footer: { paddingBottom: 16, paddingTop: 8 },
 });

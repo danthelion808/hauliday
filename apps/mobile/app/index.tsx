@@ -1,14 +1,15 @@
 import { useEffect, useState } from 'react';
-import { Text, View, Image, StyleSheet, ActivityIndicator } from 'react-native';
+import { Text, View, StyleSheet, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { useTrip } from '../lib/trip';
 import { useAuthUser, signInWithGoogle, handleOAuthReturn } from '../lib/auth';
 import { getProfile } from '../lib/profile';
-import { Button } from '../lib/ui';
-import { theme } from '../lib/theme';
+import { Button, Wordmark } from '../lib/ui';
+import { useTokens, type } from '../lib/theme';
 
 export default function Welcome() {
+  const t = useTokens();
   const { dest, hydrated } = useTrip();
   const { user, isAnonymous, loading } = useAuthUser();
   const [deciding, setDeciding] = useState(true);
@@ -49,25 +50,21 @@ export default function Welcome() {
 
   if (deciding) {
     return (
-      <SafeAreaView style={[styles.screen, styles.center]}>
-        <Image source={require('../assets/logo-vertical.png')} style={styles.logo} resizeMode="contain" />
-        <ActivityIndicator color={theme.coral} />
+      <SafeAreaView style={[styles.screen, styles.center, { backgroundColor: t.paper }]}>
+        <Wordmark size={44} />
+        <ActivityIndicator color={t.hero} />
       </SafeAreaView>
     );
   }
 
   return (
-    <SafeAreaView style={styles.screen}>
+    <SafeAreaView style={[styles.screen, { backgroundColor: t.paper }]}>
       <View style={styles.body}>
-        <Image
-          source={require('../assets/logo-vertical.png')}
-          style={styles.logo}
-          resizeMode="contain"
-          accessibilityLabel="Hauliday"
-        />
-        <Text style={styles.tagline}>Know before you haul.</Text>
-        <Text style={styles.sub}>
-          Compare prices.{'\n'}Shop smarter.{'\n'}Make every haul worth it.
+        <Wordmark size={56} />
+        <Text style={[type.title, { color: t.hero, marginTop: 18 }]}>Know before you haul.</Text>
+        <Text style={[type.body, { color: t.ink2, marginTop: 8 }]}>
+          Scan it on the shelf abroad. See what it costs at home, whether it's even sold there,
+          and whether it's worth the luggage space.
         </Text>
       </View>
 
@@ -86,19 +83,17 @@ export default function Welcome() {
         />
         <View style={{ height: 10 }} />
         <Button title="Start comparing" variant="ghost" onPress={enterApp} disabled={busy} />
-        <Text style={styles.note}>Start comparing right away — no account needed. Sign in anytime to save your list.</Text>
+        <Text style={[type.small, { color: t.ink3, textAlign: 'center', marginTop: 12 }]}>
+          No account needed to start. Sign in any time to keep your list.
+        </Text>
       </View>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: theme.bg, paddingHorizontal: 24 },
+  screen: { flex: 1, paddingHorizontal: 24 },
   center: { alignItems: 'center', justifyContent: 'center', gap: 20 },
-  body: { flex: 1, justifyContent: 'center', alignItems: 'center', gap: 10 },
-  logo: { width: 210, height: 266, marginBottom: 4 },
-  tagline: { fontSize: 18, fontWeight: '700', color: theme.coral, textAlign: 'center' },
-  sub: { fontSize: 15, lineHeight: 26, color: theme.slate, textAlign: 'center' },
+  body: { flex: 1, justifyContent: 'center' },
   footer: { paddingBottom: 24 },
-  note: { fontSize: 12, color: theme.slate, textAlign: 'center', marginTop: 12, lineHeight: 17 },
 });
