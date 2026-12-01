@@ -407,7 +407,7 @@ const useStyles = makeStyles((t) => ({
   screen: { flex: 1, backgroundColor: t.paper, paddingHorizontal: 20, paddingTop: 12 },
   footer: { flex: 1, justifyContent: 'flex-end', paddingBottom: 24 },
   landingBody: { flex: 1, justifyContent: 'center', gap: 12 },
-  landingTagline: { ...type.title, color: t.hero },
+  landingTagline: { ...type.title, color: t.link },
   landingSub: { ...type.body, color: t.ink2 },
 
   // Social header

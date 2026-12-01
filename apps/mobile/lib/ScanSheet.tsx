@@ -58,7 +58,7 @@ export function ScanSheet({
       <View style={[s.grabber, { backgroundColor: t.surface3 }]} />
       <View style={s.head}>
         <Pressable style={{ flex: 1 }} onPress={onDetails} accessibilityRole="button" accessibilityLabel="Product details">
-          <Text style={[type.label, { color: t.hero }]}>{v.brand}</Text>
+          <Text style={[type.label, { color: t.link }]}>{v.brand}</Text>
           <Text style={[type.heading, { color: t.ink }]} numberOfLines={2}>
             {v.productName}
           </Text>

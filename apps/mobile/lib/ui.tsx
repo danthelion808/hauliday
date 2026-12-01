@@ -31,7 +31,7 @@ export function Wordmark({ size = 24 }: { size?: number }) {
       accessibilityLabel="Hauliday"
       style={{ fontFamily: fonts.display, fontSize: size, color: t.ink, letterSpacing: -0.3 }}
     >
-      hauliday<Text style={{ color: t.hero }}>.</Text>
+      hauliday<Text style={{ color: t.link }}>.</Text>
     </Text>
   );
 }
@@ -73,7 +73,7 @@ export function TripHeader() {
           accessibilityLabel="Change destination"
         >
           <Text style={[type.smallStrong, { color: t.ink, flexShrink: 1 }]}>
-            {home.flag} {home.name} <Text style={{ color: t.hero }}>→</Text> {dest?.flag ?? ''}{' '}
+            {home.flag} {home.name} <Text style={{ color: t.link }}>→</Text> {dest?.flag ?? ''}{' '}
             {dest?.name ?? 'Pick a destination'}
           </Text>
           <Text style={[type.small, { color: t.link }]}>Change</Text>
@@ -332,7 +332,7 @@ export function ProductRow({
   return (
     <View style={[s.productRow, { backgroundColor: t.surface }]}>
       <Pressable style={{ flex: 1, gap: 2 }} onPress={onOpen} accessibilityRole="button" accessibilityLabel={name}>
-        {brand ? <Text style={[type.label, { color: t.hero }]}>{brand}</Text> : null}
+        {brand ? <Text style={[type.label, { color: t.link }]}>{brand}</Text> : null}
         <Text style={[type.bodyStrong, { color: t.ink }]} numberOfLines={2}>
           {name}
         </Text>

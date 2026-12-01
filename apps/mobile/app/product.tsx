@@ -128,7 +128,7 @@ function UnknownBarcode({ gtin }: { gtin: string }) {
       {results.map((r) => (
         <Card key={r.variant.variantId} style={styles.resultRow}>
           <View style={{ flex: 1 }}>
-            <Text style={[type.label, { color: t.hero }]}>{r.variant.brand}</Text>
+            <Text style={[type.label, { color: t.link }]}>{r.variant.brand}</Text>
             <Text style={[type.bodyStrong, { color: t.ink }]}>{r.variant.productName}</Text>
             <Text style={[type.small, { color: t.ink3 }]}>
               {r.variant.sizeValue ? `${r.variant.sizeValue}${r.variant.sizeUnit ?? ''} · ` : ''}
@@ -198,7 +198,7 @@ export default function Product() {
       <ScrollView contentContainerStyle={{ gap: 12, paddingBottom: 16 }}>
         <View style={styles.headerRow}>
           <View style={{ flex: 1, gap: 2 }}>
-            <Text style={[type.label, { color: t.hero }]}>{v.brand}</Text>
+            <Text style={[type.label, { color: t.link }]}>{v.brand}</Text>
             <Text style={[type.title, { color: t.ink }]}>{v.productName}</Text>
             <Text style={[type.small, { color: t.ink3 }]}>
               {v.sizeValue ? `${v.sizeValue}${v.sizeUnit ?? ''} · ` : ''}

@@ -105,7 +105,7 @@ export default function WatchDetail() {
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView contentContainerStyle={{ padding: 20, gap: 12, paddingBottom: 28 }} keyboardShouldPersistTaps="handled">
           <View style={{ gap: 2 }}>
-            <Text style={[type.label, { color: t.hero }]}>{item.variant.brand}</Text>
+            <Text style={[type.label, { color: t.link }]}>{item.variant.brand}</Text>
             <Text style={[type.title, { color: t.ink }]}>{item.variant.productName}</Text>
             <Text style={[type.small, { color: t.ink3 }]}>
               {item.variant.sizeValue ? `${item.variant.sizeValue}${item.variant.sizeUnit ?? ''} · ` : ''}

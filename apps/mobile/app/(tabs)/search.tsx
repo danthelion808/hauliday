@@ -133,6 +133,7 @@ export default function CatalogueTab() {
 const styles = StyleSheet.create({
   screen: { flex: 1, paddingHorizontal: 20, paddingTop: 8, gap: 10 },
   brandRow: { paddingTop: 4 },
-  tile: { flex: 1, borderRadius: radius.card, padding: 16, gap: 6 },
+  // maxWidth keeps an odd last tile at half width instead of stretching across.
+  tile: { flex: 1, maxWidth: '48.6%', borderRadius: radius.card, padding: 16, gap: 6 },
   tileIcon: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', marginBottom: 4 },
 });

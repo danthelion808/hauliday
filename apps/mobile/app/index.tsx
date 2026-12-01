@@ -61,7 +61,7 @@ export default function Welcome() {
     <SafeAreaView style={[styles.screen, { backgroundColor: t.paper }]}>
       <View style={styles.body}>
         <Wordmark size={56} />
-        <Text style={[type.title, { color: t.hero, marginTop: 18 }]}>Know before you haul.</Text>
+        <Text style={[type.title, { color: t.link, marginTop: 18 }]}>Know before you haul.</Text>
         <Text style={[type.body, { color: t.ink2, marginTop: 8 }]}>
           Scan it on the shelf abroad. See what it costs at home, whether it's even sold there,
           and whether it's worth the luggage space.

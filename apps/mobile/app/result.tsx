@@ -68,7 +68,7 @@ export default function Result() {
       <ScrollView contentContainerStyle={{ gap: 12, paddingBottom: 16 }}>
         {session.variant ? (
           <View>
-            <Text style={[type.label, { color: t.hero }]}>{session.variant.brand}</Text>
+            <Text style={[type.label, { color: t.link }]}>{session.variant.brand}</Text>
             <Text style={[type.heading, { color: t.ink }]}>{session.variant.productName}</Text>
           </View>
         ) : null}
