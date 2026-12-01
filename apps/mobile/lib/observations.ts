@@ -1,4 +1,4 @@
-import { enqueue, flush, type PendingObservation } from './queue';
+import { enqueue, flush, pending, type PendingObservation } from './queue';
 
 /** Local calendar date (what day it was on the shelf), not UTC. */
 export function localDateISO(d: Date = new Date()): string {
@@ -31,7 +31,7 @@ export interface ObservationInput {
  */
 export async function captureObservation(
   input: ObservationInput,
-): Promise<{ synced: boolean; remaining: number }> {
+): Promise<{ localId: string; synced: boolean; remaining: number }> {
   const item: PendingObservation = {
     localId: `${Date.now()}-${Math.round(Math.random() * 1e9)}`,
     createdAt: new Date().toISOString(),
@@ -40,5 +40,6 @@ export async function captureObservation(
   };
   await enqueue(item);
   const res = await flush();
-  return { synced: res.synced > 0, remaining: res.remaining };
+  const stillQueued = (await pending()).some((p) => p.localId === item.localId);
+  return { localId: item.localId, synced: !stillQueued, remaining: res.remaining };
 }

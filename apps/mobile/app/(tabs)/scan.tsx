@@ -18,6 +18,7 @@ import { useCapture } from '../../lib/capture';
 import { resolveBarcode, getHomeEstimates, getDestEstimate } from '../../lib/catalog';
 import { Button, TripHeader, Wordmark } from '../../lib/ui';
 import { ScanSheet } from '../../lib/ScanSheet';
+import { ShopCard } from '../../lib/ShopCard';
 import { useTokens, type, radius, fonts } from '../../lib/theme';
 
 export default function ScanTab() {
@@ -92,6 +93,7 @@ export default function ScanTab() {
           </View>
         ) : null}
         <TripHeader />
+        <ShopCard />
 
         <View style={[styles.camWrap, { backgroundColor: t.shell }]}>
           {permission?.granted ? (

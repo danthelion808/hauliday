@@ -92,3 +92,71 @@ export async function placeDetails(placeId: string): Promise<PlaceDetail | null>
     return null;
   }
 }
+
+export interface NearbyPlace extends PlaceDetail {
+  /** Straight-line metres from where the user is standing (ranking only, never stored). */
+  distanceM: number | null;
+}
+
+function metresBetween(aLat: number, aLng: number, bLat: number, bLng: number): number {
+  const R = 6371000;
+  const toRad = (d: number) => (d * Math.PI) / 180;
+  const dLat = toRad(bLat - aLat);
+  const dLng = toRad(bLng - aLng);
+  const h =
+    Math.sin(dLat / 2) ** 2 + Math.cos(toRad(aLat)) * Math.cos(toRad(bLat)) * Math.sin(dLng / 2) ** 2;
+  return Math.round(2 * R * Math.asin(Math.sqrt(h)));
+}
+
+/**
+ * Shops near a point, nearest first (D-041). The coordinates are used for this
+ * one request and dropped — nothing about where the user stood is stored; only
+ * the store they confirm ends up on an observation. Same Places API (New) key as
+ * autocomplete.
+ */
+export async function placesNearby(lat: number, lng: number, radiusM = 400): Promise<NearbyPlace[]> {
+  if (!config.googleMapsKey) return [];
+  try {
+    const res = await fetch(`${BASE}/places:searchNearby`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Goog-Api-Key': config.googleMapsKey,
+        'X-Goog-FieldMask': 'places.id,places.displayName,places.formattedAddress,places.location',
+      },
+      body: JSON.stringify({
+        includedTypes: [
+          'drugstore',
+          'pharmacy',
+          'department_store',
+          'supermarket',
+          'convenience_store',
+          'shopping_mall',
+          'store',
+        ],
+        maxResultCount: 15,
+        rankPreference: 'DISTANCE',
+        locationRestriction: { circle: { center: { latitude: lat, longitude: lng }, radius: radiusM } },
+      }),
+    });
+    if (!res.ok) return [];
+    const json = (await res.json()) as {
+      places?: Array<{
+        id: string;
+        displayName?: { text: string };
+        formattedAddress?: string;
+        location?: { latitude: number; longitude: number };
+      }>;
+    };
+    return (json.places ?? []).map((p) => ({
+      placeId: p.id,
+      name: p.displayName?.text ?? '',
+      address: p.formattedAddress ?? null,
+      lat: p.location?.latitude ?? null,
+      lng: p.location?.longitude ?? null,
+      distanceM: p.location ? metresBetween(lat, lng, p.location.latitude, p.location.longitude) : null,
+    }));
+  } catch {
+    return [];
+  }
+}

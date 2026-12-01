@@ -11,12 +11,15 @@ export interface CaptureSession {
   /** True when the shelf price is the crowd's, confirmed with "Same price". */
   confirmedEstimate?: boolean;
   destShelfMinor: bigint | null;
+  /** Queue id of the observation auto-shared for this scan (D-042), so we share once. */
+  sharedLocalId?: string | null;
 }
 
 interface CaptureState {
   session: CaptureSession | null;
   begin: (s: Omit<CaptureSession, 'destShelfMinor'>) => void;
   setDestShelfMinor: (minor: bigint, confirmedEstimate?: boolean) => void;
+  markShared: (localId: string | null) => void;
   clear: () => void;
 }
 
@@ -30,7 +33,11 @@ export function CaptureProvider({ children }: { children: ReactNode }) {
       session,
       begin: (s) => setSession({ ...s, destShelfMinor: null }),
       setDestShelfMinor: (minor, confirmedEstimate = false) =>
-        setSession((prev) => (prev ? { ...prev, destShelfMinor: minor, confirmedEstimate } : prev)),
+        setSession((prev) =>
+          prev ? { ...prev, destShelfMinor: minor, confirmedEstimate, sharedLocalId: null } : prev,
+        ),
+      markShared: (localId) =>
+        setSession((prev) => (prev ? { ...prev, sharedLocalId: localId } : prev)),
       clear: () => setSession(null),
     }),
     [session],

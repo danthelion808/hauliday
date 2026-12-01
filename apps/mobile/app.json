@@ -32,6 +32,14 @@
           "cameraPermission": "Hauliday scans product barcodes to look up prices. It never records or stores video."
         }
       ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Hauliday uses your location only while you pick a shop, to list the stores you're standing near. It's never stored or tracked.",
+          "isIosBackgroundLocationEnabled": false,
+          "isAndroidBackgroundLocationEnabled": false
+        }
+      ],
       "expo-secure-store",
       "expo-sqlite",
       "expo-web-browser"

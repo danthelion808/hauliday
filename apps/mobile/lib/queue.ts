@@ -50,6 +50,23 @@ export async function pending(): Promise<PendingObservation[]> {
   return readQueue();
 }
 
+// Items whose insert is on the wire right now — undo can't safely pull these.
+const inFlight = new Set<string>();
+
+/**
+ * Undo a share (D-042). Only ever touches the LOCAL queue: once an observation is
+ * in the ledger it stays there (append-only, #1). Returns 'removed' if it never
+ * left the phone, 'shared' if it already synced (or is syncing right now).
+ */
+export async function removePending(localId: string): Promise<'removed' | 'shared'> {
+  if (inFlight.has(localId)) return 'shared';
+  const items = await readQueue();
+  const next = items.filter((i) => i.localId !== localId);
+  if (next.length === items.length) return 'shared';
+  await writeQueue(next);
+  return 'removed';
+}
+
 /**
  * Try to sync queued observations to the ledger. Each success is removed from
  * the queue; failures (offline, RLS) stay for the next attempt. Offline-first:
@@ -63,6 +80,13 @@ export async function flush(): Promise<{ synced: number; remaining: number }> {
   let synced = 0;
 
   for (const it of items) {
+    // Undone while we were working through the batch? Skip it.
+    if (!(await readQueue()).some((q) => q.localId === it.localId)) continue;
+    // Another flush is already sending this one; leave it to that flush.
+    if (inFlight.has(it.localId)) {
+      stillPending.push(it);
+      continue;
+    }
     // Resolve the retailer (chain) first: prefer the picked id, else create/look
     // up the free-text chain the user typed (offline-first: name captured locally,
     // row resolved when back online). No retailer → can't insert; keep it queued.
@@ -116,6 +140,7 @@ export async function flush(): Promise<{ synced: number; remaining: number }> {
       storeId = (data as string | null) ?? null;
     }
 
+    inFlight.add(it.localId);
     const { error } = await supabase.from('observation').insert({
       variant_id: it.variantId,
       retailer_id: retailerId,
@@ -128,6 +153,7 @@ export async function flush(): Promise<{ synced: number; remaining: number }> {
       source: 'human',
       observed_on: it.observedOn,
     });
+    inFlight.delete(it.localId);
     if (error) {
       stillPending.push(it);
     } else {
@@ -135,6 +161,15 @@ export async function flush(): Promise<{ synced: number; remaining: number }> {
     }
   }
 
-  await writeQueue(stillPending);
-  return { synced, remaining: stillPending.length };
+  // Re-read before writing: keep anything enqueued while we were syncing, and
+  // drop anything undone mid-flush, rather than clobbering both.
+  const current = await readQueue();
+  const currentIds = new Set(current.map((i) => i.localId));
+  const batchIds = new Set(items.map((i) => i.localId));
+  const next = [
+    ...stillPending.filter((i) => currentIds.has(i.localId)),
+    ...current.filter((i) => !batchIds.has(i.localId)),
+  ];
+  await writeQueue(next);
+  return { synced, remaining: next.length };
 }

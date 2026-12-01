@@ -9,6 +9,8 @@ import { useTrip } from '../lib/trip';
 import { taxFreeRate } from '../lib/markets';
 import { FX_SNAPSHOT, crossRate } from '../lib/fxSnapshot';
 import { useWatch } from '../lib/useWatch';
+import { useAutoShare } from '../lib/autoShare';
+import { ShareStrip } from '../lib/ShareStrip';
 import { Button, confidenceLabel } from '../lib/ui';
 import { theme } from '../lib/theme';
 
@@ -33,6 +35,7 @@ export default function Result() {
   const { session } = useCapture();
   const { dest, home } = useTrip();
   const { ids, toggle } = useWatch();
+  const share = useAutoShare(dest?.code ?? null, dest?.currency ?? null);
 
   useEffect(() => {
     if (!session || !dest || session.destShelfMinor == null) router.replace('/scan');
@@ -141,7 +144,11 @@ export default function Result() {
       </ScrollView>
 
       <View style={styles.footer}>
-        <Button title="Contribute this price" onPress={() => router.push('/submit')} />
+        {share.live ? (
+          <ShareStrip state={share.state} onUndo={() => void share.undo()} />
+        ) : (
+          <Button title="Contribute this price" onPress={() => router.push('/submit')} />
+        )}
         <View style={{ height: 10 }} />
         {session.variant && (
           <>

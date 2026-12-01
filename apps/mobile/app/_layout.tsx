@@ -10,6 +10,7 @@ import { ensureAnonymousSession } from '../lib/supabase';
 import { flush } from '../lib/queue';
 import { TripProvider } from '../lib/trip';
 import { CaptureProvider } from '../lib/capture';
+import { ShopSessionProvider } from '../lib/shopSession';
 import { useTokens, fonts, type Tokens } from '../lib/theme';
 
 // Shared options for the capture-flow screens: a native header with a back
@@ -47,6 +48,7 @@ export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <TripProvider>
+        <ShopSessionProvider>
           <CaptureProvider>
             <StatusBar style={t.scheme === 'dark' ? 'light' : 'dark'} />
             {/* Page backdrop + phone-width app shell (centres the app on wide/web screens). */}
@@ -70,10 +72,12 @@ export default function RootLayout() {
                   <Stack.Screen name="price" options={flowHeader(t, 'Shelf price')} />
                   <Stack.Screen name="result" options={flowHeader(t, 'Verdict')} />
                   <Stack.Screen name="submit" options={flowHeader(t, 'Contribute')} />
+                  <Stack.Screen name="shop-session" options={flowHeader(t, 'Where are you shopping?')} />
                 </Stack>
               </View>
             </View>
           </CaptureProvider>
+        </ShopSessionProvider>
       </TripProvider>
     </SafeAreaProvider>
   );
