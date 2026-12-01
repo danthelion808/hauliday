@@ -105,16 +105,25 @@ export function toDecimalString(m: Money): string {
   return `${sign}${whole}.${frac}`;
 }
 
-/** Human display via Intl, respecting the currency's decimal places. */
+/**
+ * Human display via Intl, respecting the currency's decimal places.
+ *
+ * In the en-SG locale ICU renders SGD as a bare "$", which reads as US dollars
+ * to half our users and is ambiguous next to NT$/HK$/US$ in a comparison. SGD is
+ * always shown as "S$"; every other currency is left exactly as Intl renders it.
+ */
 export function format(m: Money, locale = 'en-SG'): string {
   const places = minorUnits(m.currency);
   const value = Number(m.amountMinor) / 10 ** places;
-  return new Intl.NumberFormat(locale, {
+  const parts = new Intl.NumberFormat(locale, {
     style: 'currency',
     currency: m.currency,
     minimumFractionDigits: places,
     maximumFractionDigits: places,
-  }).format(value);
+  }).formatToParts(value);
+  return parts
+    .map((p) => (p.type === 'currency' && m.currency === 'SGD' && p.value === '$' ? 'S$' : p.value))
+    .join('');
 }
 
 function assertSameCurrency(a: Money, b: Money): void {

@@ -146,4 +146,14 @@ describe('format', () => {
     const s = format(money(3490n, 'SGD'), 'en-SG');
     expect(s).toContain('34.90');
   });
+  it('shows SGD as S$, never a bare $', () => {
+    expect(format(money(3490n, 'SGD'))).toBe('S$34.90');
+    expect(format(money(-3490n, 'SGD'))).toBe('-S$34.90');
+    expect(format(money(123456n, 'SGD'))).toBe('S$1,234.56');
+  });
+  it('leaves other dollars alone', () => {
+    expect(format(money(3490n, 'USD'))).toBe('US$34.90');
+    expect(format(money(3490n, 'HKD'))).toBe('HK$34.90');
+    expect(format(money(3490n, 'TWD'))).toBe('NT$34.90');
+  });
 });
