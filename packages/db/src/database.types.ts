@@ -75,6 +75,7 @@ export type Database = {
       identifier: {
         Row: {
           created_at: string
+          determined_by: Database["public"]["Enums"]["determined_by"] | null
           id: string
           id_type: Database["public"]["Enums"]["identifier_type"]
           id_value: string
@@ -82,6 +83,7 @@ export type Database = {
         }
         Insert: {
           created_at?: string
+          determined_by?: Database["public"]["Enums"]["determined_by"] | null
           id?: string
           id_type: Database["public"]["Enums"]["identifier_type"]
           id_value: string
@@ -89,6 +91,7 @@ export type Database = {
         }
         Update: {
           created_at?: string
+          determined_by?: Database["public"]["Enums"]["determined_by"] | null
           id?: string
           id_type?: Database["public"]["Enums"]["identifier_type"]
           id_value?: string
@@ -104,6 +107,45 @@ export type Database = {
           },
           {
             foreignKeyName: "identifier_variant_id_fkey"
+            columns: ["variant_id"]
+            isOneToOne: false
+            referencedRelation: "product_variant"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      identifier_link_proposal: {
+        Row: {
+          created_at: string
+          gtin: string
+          id: string
+          proposer_id: string
+          variant_id: string
+        }
+        Insert: {
+          created_at?: string
+          gtin: string
+          id?: string
+          proposer_id?: string
+          variant_id: string
+        }
+        Update: {
+          created_at?: string
+          gtin?: string
+          id?: string
+          proposer_id?: string
+          variant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "identifier_link_proposal_variant_id_fkey"
+            columns: ["variant_id"]
+            isOneToOne: false
+            referencedRelation: "price_estimate_mv"
+            referencedColumns: ["variant_id"]
+          },
+          {
+            foreignKeyName: "identifier_link_proposal_variant_id_fkey"
             columns: ["variant_id"]
             isOneToOne: false
             referencedRelation: "product_variant"
@@ -632,6 +674,10 @@ export type Database = {
         }
       }
       refresh_price_estimates: { Args: never; Returns: undefined }
+      propose_identifier_link: {
+        Args: { p_gtin: string; p_variant_id: string }
+        Returns: string
+      }
       retailer_prices: {
         Args: {
           p_channel: Database["public"]["Enums"]["channel"]

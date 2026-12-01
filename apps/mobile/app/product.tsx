@@ -1,50 +1,166 @@
 import { useEffect, useState } from 'react';
-import { Text, View, StyleSheet, ScrollView, Platform } from 'react-native';
+import { Text, View, StyleSheet, ScrollView, TextInput, Pressable, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { useCapture } from '../lib/capture';
 import { useTrip } from '../lib/trip';
-import { getRetailerPrices, type Estimate, type RetailerPrice } from '../lib/catalog';
+import {
+  getRetailerPrices,
+  searchVariants,
+  type Estimate,
+  type RetailerPrice,
+  type SearchResult,
+} from '../lib/catalog';
+import { proposeLink, type LinkResult } from '../lib/links';
 import { useWatch } from '../lib/useWatch';
-import { Button, Card, WatchHeart, confidenceLabel, moneyText } from '../lib/ui';
-import { theme } from '../lib/theme';
+import {
+  Button,
+  Card,
+  ChannelPill,
+  ConfidencePill,
+  Icon,
+  Label,
+  Pill,
+  WatchHeart,
+  daysAgo,
+  moneyText,
+  shoppers,
+  sourceNote,
+} from '../lib/ui';
+import { useTokens, type, radius } from '../lib/theme';
 
-function daysAgo(dateISO: string | null): string {
-  if (!dateISO) return '';
-  const then = new Date(dateISO + 'T00:00:00Z').getTime();
-  const days = Math.max(0, Math.round((Date.now() - then) / 86400000));
-  if (days === 0) return 'today';
-  if (days === 1) return 'yesterday';
-  if (days < 30) return `${days} days ago`;
-  return `${Math.round(days / 30)} mo ago`;
-}
-
-function EstimateCard({ label, est }: { label: string; est: Estimate | null }) {
-  if (!est || est.observationCount === 0 || !est.price) {
-    return (
-      <Card style={styles.estCard}>
-        <Text style={styles.estLabel}>{label}</Text>
-        <Text style={styles.estEmpty}>No price yet</Text>
-      </Card>
-    );
-  }
-  const conf = confidenceLabel(est.confidence);
+function EstimateCard({ channel, est }: { channel: 'in_store' | 'online'; est: Estimate | null }) {
+  const t = useTokens();
   return (
-    <Card style={styles.estCard}>
-      <Text style={styles.estLabel}>{label}</Text>
-      <Text style={styles.estPrice}>{moneyText(est.price)}</Text>
-      <Text style={styles.estMeta}>
-        {est.observationCount} shopper{est.observationCount === 1 ? '' : 's'} ·{' '}
-        {daysAgo(est.freshestObservedOn)}
-      </Text>
-      <View style={[styles.confPill, styles[`conf_${conf}`]]}>
-        <Text style={styles.confText}>{conf} confidence</Text>
+    <Card style={{ gap: 6 }}>
+      <View style={styles.pills}>
+        <ChannelPill channel={channel} />
+        {est?.price && est.observationCount > 0 ? <ConfidencePill score={est.confidence} /> : null}
       </View>
+      {!est?.price || est.observationCount === 0 ? (
+        <Text style={[type.body, { color: t.ink3 }]}>No price yet</Text>
+      ) : (
+        <>
+          <Text style={[type.title, { color: t.ink }]}>{moneyText(est.price)}</Text>
+          <Text style={[type.mono, { color: t.ink3 }]}>
+            {[shoppers(est.observationCount), daysAgo(est.freshestObservedOn), sourceNote(est.dominantSource)]
+              .filter(Boolean)
+              .join(' · ')}
+          </Text>
+        </>
+      )}
     </Card>
   );
 }
 
+const LINK_COPY: Record<LinkResult, string> = {
+  linked: "That's two of you agreeing, so this barcode now finds it for everyone.",
+  proposed: "Thanks. Once one more shopper agrees, this barcode will find it for everyone.",
+  already_proposed: "You've already matched this barcode. We're waiting on a second shopper.",
+  already_known: 'Someone matched this barcode in the meantime. Scan it again.',
+  queued: "Saved on your phone. It'll go through when you're back online.",
+};
+
+/**
+ * Unknown barcode (D-043, loosening D-016): no new variants, but the shopper can
+ * say which catalogue item this is. Two agreeing shoppers resolve it for everyone.
+ */
+function UnknownBarcode({ gtin }: { gtin: string }) {
+  const t = useTokens();
+  const { home } = useTrip();
+  const [query, setQuery] = useState('');
+  const [results, setResults] = useState<SearchResult[]>([]);
+  const [searching, setSearching] = useState(false);
+  const [sent, setSent] = useState<{ name: string; result: LinkResult } | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
+
+  useEffect(() => {
+    const q = query.trim();
+    if (q.length < 2) return setResults([]);
+    setSearching(true);
+    const timer = setTimeout(() => {
+      void searchVariants(q, home.code)
+        .then(setResults)
+        .finally(() => setSearching(false));
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [query, home.code]);
+
+  async function link(r: SearchResult) {
+    setBusyId(r.variant.variantId);
+    const result = await proposeLink(gtin, r.variant.variantId).catch((): LinkResult => 'queued');
+    setBusyId(null);
+    setSent({ name: `${r.variant.brand} ${r.variant.productName}`, result });
+  }
+
+  if (sent) {
+    return (
+      <View style={styles.center}>
+        <Icon name={sent.result === 'linked' ? 'check-circle' : 'clock'} size={36} color={t.hero} />
+        <Text style={[type.title, { color: t.ink, textAlign: 'center' }]}>{sent.name}</Text>
+        <Text style={[type.body, { color: t.ink2, textAlign: 'center' }]}>{LINK_COPY[sent.result]}</Text>
+      </View>
+    );
+  }
+
+  return (
+    <ScrollView contentContainerStyle={{ gap: 12, paddingBottom: 16 }} keyboardShouldPersistTaps="handled">
+      <Text style={[type.title, { color: t.ink }]}>We haven't matched this barcode yet</Text>
+      <View style={styles.idRow}>
+        <Pill label="barcode" />
+        <Text style={[type.mono, { color: t.ink }]} selectable>
+          {gtin}
+        </Text>
+      </View>
+      <Text style={[type.body, { color: t.ink2 }]}>
+        Is it something in our catalogue? Find it and tap "this one". When another shopper agrees, the
+        barcode works for everyone.
+      </Text>
+      <TextInput
+        style={[styles.input, { backgroundColor: t.surface, color: t.ink }]}
+        value={query}
+        onChangeText={setQuery}
+        placeholder="Brand or product, e.g. Snail White"
+        placeholderTextColor={t.ink3}
+        autoFocus
+      />
+      {searching ? <ActivityIndicator color={t.hero} /> : null}
+      {results.map((r) => (
+        <Card key={r.variant.variantId} style={styles.resultRow}>
+          <View style={{ flex: 1 }}>
+            <Text style={[type.label, { color: t.hero }]}>{r.variant.brand}</Text>
+            <Text style={[type.bodyStrong, { color: t.ink }]}>{r.variant.productName}</Text>
+            <Text style={[type.small, { color: t.ink3 }]}>
+              {r.variant.sizeValue ? `${r.variant.sizeValue}${r.variant.sizeUnit ?? ''} · ` : ''}
+              {r.variant.market} market
+            </Text>
+          </View>
+          <Pressable
+            style={[styles.thisOne, { backgroundColor: t.heroTint }]}
+            onPress={() => void link(r)}
+            disabled={!!busyId}
+            accessibilityRole="button"
+            accessibilityLabel={`This one: ${r.variant.productName}`}
+          >
+            {busyId === r.variant.variantId ? (
+              <ActivityIndicator color={t.onHeroTint} />
+            ) : (
+              <Text style={[type.smallStrong, { color: t.onHeroTint }]}>this one</Text>
+            )}
+          </Pressable>
+        </Card>
+      ))}
+      {query.trim().length >= 2 && !searching && results.length === 0 ? (
+        <Text style={[type.small, { color: t.ink3 }]}>
+          Not in the catalogue yet. We've noted the barcode; the most-scanned go in first.
+        </Text>
+      ) : null}
+    </ScrollView>
+  );
+}
+
 export default function Product() {
+  const t = useTokens();
   const { session } = useCapture();
   const { ids, toggle } = useWatch();
   const { mode, home, dest } = useTrip();
@@ -63,20 +179,12 @@ export default function Product() {
   }, [session]);
   if (!session) return null;
 
-  // Unknown barcode (D-016): graceful miss, no user catalogue writes yet.
   if (!session.variant) {
     return (
-      <SafeAreaView style={styles.screen}>
-        <View style={styles.unknownBox}>
-          <Text style={styles.unknownEmoji}>🔍</Text>
-          <Text style={styles.unknownTitle}>We don't have this one yet</Text>
-          <Text style={styles.unknownSub}>
-            Barcode {session.gtin} isn't in our catalogue. We've noted it — we add the
-            most-scanned items first.
-          </Text>
-        </View>
+      <SafeAreaView style={[styles.screen, { backgroundColor: t.paper }]} edges={['bottom', 'left', 'right']}>
+        <UnknownBarcode gtin={session.gtin} />
         <View style={styles.footer}>
-          <Button title="Scan another" onPress={() => router.replace('/scan')} />
+          <Button title="Scan another" variant="ghost" onPress={() => router.replace('/scan')} />
         </View>
       </SafeAreaView>
     );
@@ -86,20 +194,20 @@ export default function Product() {
   const soldAtHome = session.home?.soldAtHome ?? false;
 
   return (
-    <SafeAreaView style={styles.screen}>
-      <ScrollView contentContainerStyle={{ gap: 14, paddingBottom: 16 }}>
+    <SafeAreaView style={[styles.screen, { backgroundColor: t.paper }]} edges={['bottom', 'left', 'right']}>
+      <ScrollView contentContainerStyle={{ gap: 12, paddingBottom: 16 }}>
         <View style={styles.headerRow}>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.brand}>{v.brand}</Text>
-            <Text style={styles.name}>{v.productName}</Text>
-            <Text style={styles.size}>
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text style={[type.label, { color: t.hero }]}>{v.brand}</Text>
+            <Text style={[type.title, { color: t.ink }]}>{v.productName}</Text>
+            <Text style={[type.small, { color: t.ink3 }]}>
               {v.sizeValue ? `${v.sizeValue}${v.sizeUnit ?? ''} · ` : ''}
               {v.market} market
             </Text>
             {session.gtin ? (
-              <View style={styles.idRow}>
-                <Text style={styles.idLabel}>JAN</Text>
-                <Text style={styles.idValue} selectable>
+              <View style={[styles.idRow, { marginTop: 4 }]}>
+                <Pill label="barcode" />
+                <Text style={[type.mono, { color: t.ink }]} selectable>
                   {session.gtin}
                 </Text>
               </View>
@@ -110,42 +218,42 @@ export default function Product() {
 
         {mode === 'home' ? (
           <>
-            <Text style={styles.sectionTitle}>In-store prices in {home.name}</Text>
+            <Label>In-store prices in {home.name}</Label>
             {retailerPrices === null ? (
-              <Text style={styles.loading}>Loading prices…</Text>
+              <ActivityIndicator color={t.hero} />
             ) : retailerPrices.length === 0 ? (
               <Card>
-                <Text style={styles.estEmpty}>No in-store prices logged here yet — be the first.</Text>
+                <Text style={[type.body, { color: t.ink3 }]}>No in-store prices logged here yet. Be the first.</Text>
               </Card>
             ) : (
               retailerPrices.map((rp, i) => (
-                <Card key={rp.retailerId} style={styles.retailerCard}>
+                <Card key={rp.retailerId} style={styles.resultRow}>
                   <View style={{ flex: 1 }}>
-                    <Text style={styles.estLabel}>{rp.retailerName}</Text>
-                    <Text style={styles.estMeta}>
-                      {rp.observationCount} shopper{rp.observationCount === 1 ? '' : 's'} · {daysAgo(rp.freshestObservedOn)}
+                    <Text style={[type.bodyStrong, { color: t.ink }]}>{rp.retailerName}</Text>
+                    <Text style={[type.mono, { color: t.ink3 }]}>
+                      {shoppers(rp.observationCount)} · {daysAgo(rp.freshestObservedOn)}
                     </Text>
                   </View>
-                  <View style={{ alignItems: 'flex-end' }}>
-                    <Text style={styles.estPrice}>{moneyText(rp.price)}</Text>
-                    {i === 0 && retailerPrices.length > 1 && <Text style={styles.cheapest}>Cheapest</Text>}
+                  <View style={{ alignItems: 'flex-end', gap: 4 }}>
+                    <Text style={[type.heading, { color: t.ink }]}>{moneyText(rp.price)}</Text>
+                    {i === 0 && retailerPrices.length > 1 ? <Pill label="cheapest" tone="sage" /> : null}
                   </View>
                 </Card>
               ))
             )}
           </>
         ) : !soldAtHome ? (
-          <Card style={styles.onlyHere}>
-            <Text style={styles.onlyHereTitle}>🎁 Not sold at home</Text>
-            <Text style={styles.onlyHereSub}>
-              We can't find this in your home market. If you want it, this is the trip to buy it.
+          <Card style={{ backgroundColor: t.heroTint, gap: 4 }}>
+            <Text style={[type.heading, { color: t.onHeroTint }]}>Not sold at home</Text>
+            <Text style={[type.small, { color: t.onHeroTint }]}>
+              We can't find this in {home.name}. If you want it, this is the trip to buy it.
             </Text>
           </Card>
         ) : (
           <>
-            <Text style={styles.sectionTitle}>At home</Text>
-            <EstimateCard label="In-store" est={session.home?.inStore ?? null} />
-            <EstimateCard label="Online" est={session.home?.online ?? null} />
+            <Label>At home in {home.name}</Label>
+            <EstimateCard channel="in_store" est={session.home?.inStore ?? null} />
+            <EstimateCard channel="online" est={session.home?.online ?? null} />
           </>
         )}
       </ScrollView>
@@ -165,50 +273,13 @@ export default function Product() {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: theme.bg, paddingHorizontal: 24, paddingTop: 12 },
+  screen: { flex: 1, paddingHorizontal: 20, paddingTop: 8 },
   headerRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
-  brand: { fontSize: 13, color: theme.coral, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5 },
-  name: { fontSize: 22, fontWeight: '800', color: theme.ink, marginTop: 2 },
-  size: { fontSize: 13, color: theme.slate, marginTop: 4 },
-  idRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 6 },
-  idLabel: {
-    fontSize: 10,
-    fontWeight: '800',
-    color: theme.slate,
-    letterSpacing: 0.5,
-    backgroundColor: theme.line,
-    borderRadius: 4,
-    paddingHorizontal: 5,
-    paddingVertical: 2,
-    overflow: 'hidden',
-  },
-  idValue: {
-    fontSize: 13,
-    color: theme.ink,
-    fontWeight: '600',
-    letterSpacing: 1,
-    fontFamily: Platform.select({ ios: 'Menlo', android: 'monospace', default: 'monospace' }),
-  },
-  sectionTitle: { fontSize: 13, fontWeight: '700', color: theme.slate, textTransform: 'uppercase', letterSpacing: 0.5 },
-  estCard: { gap: 4 },
-  retailerCard: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  cheapest: { fontSize: 10, fontWeight: '800', color: theme.green, marginTop: 2 },
-  loading: { fontSize: 14, color: theme.slate },
-  estLabel: { fontSize: 12, color: theme.slate, fontWeight: '600' },
-  estPrice: { fontSize: 22, fontWeight: '800', color: theme.ink },
-  estMeta: { fontSize: 12, color: theme.slate },
-  estEmpty: { fontSize: 15, color: theme.slate, fontStyle: 'italic' },
-  confPill: { alignSelf: 'flex-start', borderRadius: 20, paddingHorizontal: 10, paddingVertical: 3, marginTop: 4 },
-  conf_high: { backgroundColor: '#E4F3EA' },
-  conf_medium: { backgroundColor: '#FBF0DC' },
-  conf_low: { backgroundColor: '#F0ECEA' },
-  confText: { fontSize: 11, fontWeight: '700', color: theme.ink },
-  onlyHere: { backgroundColor: '#EEF0FA', borderColor: '#D6DBF2' },
-  onlyHereTitle: { fontSize: 16, fontWeight: '800', color: '#3D4C83' },
-  onlyHereSub: { fontSize: 13, color: '#5B6BB5', marginTop: 4, lineHeight: 19 },
-  unknownBox: { flex: 1, justifyContent: 'center', alignItems: 'center', gap: 10, paddingHorizontal: 12 },
-  unknownEmoji: { fontSize: 40 },
-  unknownTitle: { fontSize: 20, fontWeight: '800', color: theme.ink },
-  unknownSub: { fontSize: 14, color: theme.slate, textAlign: 'center', lineHeight: 21 },
-  footer: { paddingBottom: 24, paddingTop: 8 },
+  idRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  pills: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  resultRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  thisOne: { borderRadius: radius.pill, paddingHorizontal: 14, paddingVertical: 9, minWidth: 80, alignItems: 'center' },
+  input: { borderRadius: radius.field, paddingHorizontal: 14, paddingVertical: 12, fontSize: 15 },
+  center: { flex: 1, justifyContent: 'center', alignItems: 'center', gap: 12, paddingHorizontal: 12 },
+  footer: { paddingBottom: 16, paddingTop: 8 },
 });

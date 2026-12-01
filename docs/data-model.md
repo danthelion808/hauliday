@@ -27,6 +27,13 @@ variant_equivalence  variant_a, variant_b, relation
 
 identifier        GTIN / JAN / EAN / ASIN / retailer SKU → variant. Many-to-one.
                   Barcode lookup is a join, not ML. This table is the fast path.
+                  determined_by (nullable, M20): 'human' when two users agreed.
+
+identifier_link_proposal   gtin, variant_id, proposer_id, created_at
+                  Append-only (D-043). A user's claim that an unknown barcode is an
+                  existing variant; one per user per barcode. When two distinct
+                  users agree on the same gtin → variant, propose_identifier_link()
+                  writes the identifier row. Users link; they never create variants.
 
 retailer          Chain. name, country, default_channel
 store             Physical location. retailer_id, geo, name. Nullable for online.

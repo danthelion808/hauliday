@@ -8,6 +8,7 @@ import { CalSans_400Regular } from '@expo-google-fonts/cal-sans';
 import { JetBrainsMono_400Regular, JetBrainsMono_500Medium } from '@expo-google-fonts/jetbrains-mono';
 import { ensureAnonymousSession } from '../lib/supabase';
 import { flush } from '../lib/queue';
+import { flushLinks } from '../lib/links';
 import { TripProvider } from '../lib/trip';
 import { CaptureProvider } from '../lib/capture';
 import { ShopSessionProvider } from '../lib/shopSession';
@@ -42,6 +43,7 @@ export default function RootLayout() {
   useEffect(() => {
     void ensureAnonymousSession().then(async () => {
       await flush().catch(() => {});
+      await flushLinks().catch(() => {});
     });
   }, []);
 
