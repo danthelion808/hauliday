@@ -10,7 +10,7 @@ import {
   type TextInputProps,
 } from 'react-native';
 import { router } from 'expo-router';
-import { Feather } from '@expo/vector-icons';
+import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 import { format, type Money } from '@hauliday/money';
 import { useTrip } from './trip';
 import { useTokens, type, radius, fonts, type Tokens } from './theme';
@@ -201,7 +201,7 @@ export function WatchHeart({ active, onPress }: { active: boolean; onPress: () =
       accessibilityRole="button"
       accessibilityLabel={active ? 'Remove from watchlist' : 'Add to watchlist'}
     >
-      <Text style={{ fontSize: 22, color: active ? t.hero : t.ink3 }}>{active ? '♥' : '♡'}</Text>
+      <MaterialCommunityIcons name={active ? 'bookmark' : 'bookmark-outline'} size={24} color={active ? t.hero : t.ink3} />
     </Pressable>
   );
 }
@@ -269,6 +269,85 @@ export function SelectRow({
   );
 }
 
+/** Pill segmented control (two or three options). */
+export function Segmented<T extends string>({
+  options,
+  value,
+  onChange,
+}: {
+  options: { value: T; label: string }[];
+  value: T;
+  onChange: (v: T) => void;
+}) {
+  const t = useTokens();
+  return (
+    <View style={[s.segment, { backgroundColor: t.surface2 }]}>
+      {options.map((o) => {
+        const sel = o.value === value;
+        return (
+          <Pressable
+            key={o.value}
+            style={[s.segItem, sel && { backgroundColor: t.surface }]}
+            onPress={() => onChange(o.value)}
+            accessibilityRole="button"
+            accessibilityState={{ selected: sel }}
+          >
+            <Text style={[type.smallStrong, { color: sel ? t.ink : t.ink3 }]}>{o.label}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+/**
+ * A catalogue item in a list: brand label, name, size, and the home price with
+ * its shopper count (never a bare number, #4). Tap opens it; heart saves it.
+ */
+export function ProductRow({
+  brand,
+  name,
+  size,
+  homePrice,
+  observationCount,
+  watched,
+  onOpen,
+  onToggleWatch,
+  trailing,
+}: {
+  brand: string | null;
+  name: string;
+  size: string | null;
+  homePrice: Money | null;
+  observationCount: number;
+  watched?: boolean;
+  onOpen: () => void;
+  onToggleWatch?: () => void;
+  trailing?: ReactNode;
+}) {
+  const t = useTokens();
+  return (
+    <View style={[s.productRow, { backgroundColor: t.surface }]}>
+      <Pressable style={{ flex: 1, gap: 2 }} onPress={onOpen} accessibilityRole="button" accessibilityLabel={name}>
+        {brand ? <Text style={[type.label, { color: t.hero }]}>{brand}</Text> : null}
+        <Text style={[type.bodyStrong, { color: t.ink }]} numberOfLines={2}>
+          {name}
+        </Text>
+        <Text style={[type.mono, { color: t.ink3 }]}>
+          {[
+            size,
+            homePrice ? `${format(homePrice)} at home · ${shoppers(observationCount)}` : 'no home price yet',
+          ]
+            .filter(Boolean)
+            .join(' · ')}
+        </Text>
+      </Pressable>
+      {trailing}
+      {onToggleWatch ? <WatchHeart active={!!watched} onPress={onToggleWatch} /> : null}
+    </View>
+  );
+}
+
 /** Text field on a flat surface. */
 export function Field(props: TextInputProps) {
   const t = useTokens();
@@ -293,6 +372,7 @@ export function ScreenTitle({ title, lede }: { title: string; lede?: string }) {
 }
 
 const s = StyleSheet.create({
+  productRow: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: radius.field, padding: 14 },
   selectRow: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: radius.field, padding: 15 },
   field: { borderRadius: radius.field, paddingHorizontal: 14, paddingVertical: 12, fontSize: 15, fontFamily: fonts.body },
   segment: { flexDirection: 'row', borderRadius: radius.pill, padding: 3 },
