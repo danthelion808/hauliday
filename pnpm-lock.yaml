@@ -38,6 +38,9 @@ importers:
       '@hauliday/money':
         specifier: workspace:*
         version: link:../../packages/money
+      '@hauliday/trip':
+        specifier: workspace:*
+        version: link:../../packages/trip
       '@hauliday/verdict':
         specifier: workspace:*
         version: link:../../packages/verdict
@@ -119,6 +122,19 @@ importers:
         version: 5.9.3
 
   packages/money:
+    devDependencies:
+      typescript:
+        specifier: ^5.6.3
+        version: 5.9.3
+      vitest:
+        specifier: ^2.1.8
+        version: 2.1.9(@types/node@20.19.43)(lightningcss@1.33.0)(terser@5.50.0)
+
+  packages/trip:
+    dependencies:
+      '@hauliday/money':
+        specifier: workspace:*
+        version: link:../money
     devDependencies:
       typescript:
         specifier: ^5.6.3

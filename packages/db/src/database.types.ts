@@ -45,6 +45,8 @@ export type Database = {
                     "found_observation_id": string | null;
                     "id": string;
                     "note": string | null;
+                    "paid_amount_minor": number | null;
+                    "paid_currency": string | null;
                     "product_variant_id": string;
                     "status": string;
                     "target_amount_minor": number | null;
@@ -60,6 +62,8 @@ export type Database = {
                     "found_observation_id"?: string | null;
                     "id"?: string;
                     "note"?: string | null;
+                    "paid_amount_minor"?: number | null;
+                    "paid_currency"?: string | null;
                     "product_variant_id": string;
                     "status"?: string;
                     "target_amount_minor"?: number | null;
@@ -74,6 +78,8 @@ export type Database = {
                     "found_observation_id"?: string | null;
                     "id"?: string;
                     "note"?: string | null;
+                    "paid_amount_minor"?: number | null;
+                    "paid_currency"?: string | null;
                     "product_variant_id"?: string;
                     "status"?: string;
                     "target_amount_minor"?: number | null;
@@ -874,6 +880,32 @@ export type Database = {
             };
         };
         Functions: {
+            "best_buys": {
+                Args: {
+                    "p_dest": string;
+                    "p_home"?: string;
+                };
+                Returns: {
+                    "brand": string;
+                    "dest_amount_minor": number;
+                    "dest_confidence": number;
+                    "dest_count": number;
+                    "dest_currency": string;
+                    "dest_freshest": string;
+                    "dest_source": Database["public"]['Enums']["obs_source"];
+                    "gtin": string;
+                    "home_amount_minor": number;
+                    "home_channel": Database["public"]['Enums']["channel"];
+                    "home_confidence": number;
+                    "home_count": number;
+                    "home_currency": string;
+                    "market": string;
+                    "product_name": string;
+                    "size_unit": string;
+                    "size_value": number;
+                    "variant_id": string;
+                }[];
+            };
             "catalogue_categories": {
                 Args: Record<PropertyKey, never>;
                 Returns: {
