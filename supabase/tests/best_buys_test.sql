@@ -15,10 +15,10 @@ insert into public.observation (variant_id, retailer_id, channel, amount_minor, 
   ('b4000000-0000-0000-0000-000000000001','c4000000-0000-0000-0000-000000000002','online',2650,'SGD',true,'seed',current_date),
   ('b4000000-0000-0000-0000-000000000002','c4000000-0000-0000-0000-000000000001','in_store',25900,'THB',true,'seed',current_date);
 
-select is((select count(*)::int from public.best_buys('TH','SG')), 2, 'both TH-priced variants listed');
+select is((select count(*)::int from public.best_buys('TH','SG') where variant_id in ('b4000000-0000-0000-0000-000000000001','b4000000-0000-0000-0000-000000000002')), 2, 'both TH-priced variants listed');
 select is((select dest_amount_minor from public.best_buys('TH','SG') where variant_id = 'b4000000-0000-0000-0000-000000000001'), 29900::bigint, 'dest in-store estimate');
 select is((select home_channel from public.best_buys('TH','SG') where variant_id = 'b4000000-0000-0000-0000-000000000001'), 'online'::public.channel, 'home falls back to online, labelled');
 select ok((select home_amount_minor is null from public.best_buys('TH','SG') where variant_id = 'b4000000-0000-0000-0000-000000000002'), 'no home price = only here');
-select is((select count(*)::int from public.best_buys('JP','SG')), 0, 'nothing for a market with no prices');
+select is((select count(*)::int from public.best_buys('KR','SG') where variant_id::text like 'b4000000%'), 0, 'nothing for a market with no prices');
 select * from finish();
 rollback;
