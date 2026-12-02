@@ -12,7 +12,7 @@ import {
   type SearchResult,
 } from '../lib/catalog';
 import { proposeLink, type LinkResult } from '../lib/links';
-import { useWatch } from '../lib/useWatch';
+import { useHaulToggle } from '../lib/haul';
 import {
   Button,
   Card,
@@ -162,7 +162,7 @@ function UnknownBarcode({ gtin }: { gtin: string }) {
 export default function Product() {
   const t = useTokens();
   const { session } = useCapture();
-  const { ids, toggle } = useWatch();
+  const haulToggle = useHaulToggle();
   const { mode, home, dest } = useTrip();
   const [retailerPrices, setRetailerPrices] = useState<RetailerPrice[] | null>(null);
 
@@ -213,7 +213,7 @@ export default function Product() {
               </View>
             ) : null}
           </View>
-          <WatchHeart active={ids.has(v.variantId)} onPress={() => void toggle(v.variantId)} />
+          <WatchHeart active={haulToggle.has(v.variantId)} onPress={() => haulToggle.toggle(v)} />
         </View>
 
         {mode === 'home' ? (

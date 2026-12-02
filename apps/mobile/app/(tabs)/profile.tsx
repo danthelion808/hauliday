@@ -27,7 +27,8 @@ import {
 } from '../../lib/profile';
 import { useTrip } from '../../lib/trip';
 import { HOME_MARKETS, marketByCode } from '../../lib/markets';
-import { Button, Icon, Wordmark, Pill } from '../../lib/ui';
+import { Button, Icon, Wordmark, Pill, Segmented, Label } from '../../lib/ui';
+import type { ModeOverride } from '../../lib/trip';
 import { useTokens, makeStyles, fonts, type, radius } from '../../lib/theme';
 
 const TIER: Record<TrustTier, { label: string; tone: 'stone' | 'sage' | 'hero' | 'butter' }> = {
@@ -81,6 +82,7 @@ export default function ProfileTab() {
             devices, and build your contributor trust.
           </Text>
         </View>
+        <TravelSettings />
         <View style={styles.footer}>
           <Button
             title={busy ? 'Opening Google…' : 'Continue with Google'}
@@ -221,6 +223,8 @@ function ProfileView({
 
         <Text style={styles.privacyNote}>Private to you; never shared.</Text>
 
+        <TravelSettings />
+
         {/* Nav + sign out */}
         <Pressable style={styles.navRow} onPress={() => router.push('/history')}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
@@ -235,6 +239,43 @@ function ProfileView({
         </View>
       </ScrollView>
     </SafeAreaView>
+  );
+}
+
+
+/**
+ * Manual override for travelling/home (D-047). Normally the active trip decides;
+ * this is for scanning abroad without a trip, or checking local prices mid-trip.
+ */
+function TravelSettings() {
+  const t = useTokens();
+  const { override, setOverride, dest, home, active } = useTrip();
+  return (
+    <View style={{ gap: 8, marginTop: 20 }}>
+      <Label>travelling</Label>
+      <Segmented<ModeOverride>
+        options={[
+          { value: 'auto', label: 'From my trip' },
+          { value: 'abroad', label: 'Abroad' },
+          { value: 'home', label: 'At home' },
+        ]}
+        value={override}
+        onChange={setOverride}
+      />
+      <Text style={[type.small, { color: t.ink3 }]}>
+        {override === 'auto'
+          ? active?.phase === 'on'
+            ? `You're in ${active.city?.name ?? 'your trip city'}, so scans compare against ${home.name}.`
+            : `No trip on right now, so you're in home mode. It switches by itself on day one of a trip.`
+          : override === 'abroad'
+            ? `Scanning as if you're in ${dest?.name ?? 'a destination'}.`
+            : `Comparing stores in ${home.name}, even mid-trip.`}
+      </Text>
+      {override === 'abroad' ? (
+        <Button title={dest ? `Destination: ${dest.name}` : 'Pick a destination'} variant="ghost" onPress={() => router.push('/dest-country')} />
+      ) : null}
+      <Button title={`Home market: ${home.name}`} variant="ghost" onPress={() => router.push('/home-country')} />
+    </View>
   );
 }
 

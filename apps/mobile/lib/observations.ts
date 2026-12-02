@@ -23,6 +23,7 @@ export interface ObservationInput {
   placeAddress?: string;
   placeLat?: number;
   placeLng?: number;
+  haulItemId?: string;
 }
 
 /**

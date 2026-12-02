@@ -1,4 +1,4 @@
-import { money, type CurrencyCode, type Money } from '@hauliday/money';
+import type { CurrencyCode } from '@hauliday/money';
 import { taxFreeRate } from '@hauliday/verdict';
 
 /**
@@ -97,21 +97,4 @@ export function marketByCode(code: string): Market | undefined {
 /** Tourist tax-refund rate for a market (0 if none). Re-exported from @hauliday/verdict. */
 export { taxFreeRate };
 
-/**
- * Tourist tax-refund minimum spend, per shop per day, in the destination
- * currency's MINOR units. Drives the shop-session meter (Iteration 1).
- * ⚠️ Thresholds are unverified as of 2026-12 — TH ฿2,000 (VAT refund for
- * tourists, per store per day) and JP ¥5,000 (general goods) are the commonly
- * cited figures; schemes change and have exceptions (consumables vs general
- * goods in JP). null = we don't model a threshold for that market yet.
- */
-export const TAX_FREE_MIN_SPEND: Record<string, Money | null> = {
-  TH: money(200000n, 'THB'), // ฿2,000.00
-  JP: money(5000n, 'JPY'), // ¥5,000 (zero-decimal)
-  KR: null,
-  TW: null,
-};
-
-export function taxFreeMinSpend(market: string): Money | null {
-  return TAX_FREE_MIN_SPEND[market] ?? null;
-}
+// Tax-free minimums and home allowances moved to the market_rules table (D-049).

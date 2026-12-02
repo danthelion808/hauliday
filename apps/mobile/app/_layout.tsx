@@ -12,6 +12,7 @@ import { flushLinks } from '../lib/links';
 import { TripProvider } from '../lib/trip';
 import { CaptureProvider } from '../lib/capture';
 import { ShopSessionProvider } from '../lib/shopSession';
+import { HaulProvider, flushHaul } from '../lib/haul';
 import { useTokens, fonts, type Tokens } from '../lib/theme';
 
 // Shared options for the capture-flow screens: a native header with a back
@@ -44,12 +45,14 @@ export default function RootLayout() {
     void ensureAnonymousSession().then(async () => {
       await flush().catch(() => {});
       await flushLinks().catch(() => {});
+      await flushHaul().catch(() => {});
     });
   }, []);
 
   return (
     <SafeAreaProvider>
       <TripProvider>
+        <HaulProvider>
         <ShopSessionProvider>
           <CaptureProvider>
             <StatusBar style={t.scheme === 'dark' ? 'light' : 'dark'} />
@@ -68,7 +71,8 @@ export default function RootLayout() {
                   <Stack.Screen name="home-country" options={flowHeader(t, 'Home market')} />
                   <Stack.Screen name="dest-country" options={flowHeader(t, 'Destination')} />
                   <Stack.Screen name="category/[category]" options={flowHeader(t, 'Category')} />
-                  <Stack.Screen name="watch/[variantId]" options={flowHeader(t, 'Saved item')} />
+                  <Stack.Screen name="haul-item/[id]" options={flowHeader(t, 'Haul')} />
+                  <Stack.Screen name="trip-edit" options={{ ...flowHeader(t, 'Trip'), presentation: 'modal' }} />
                   <Stack.Screen name="history" options={flowHeader(t, 'Your contributions')} />
                   <Stack.Screen name="product" options={flowHeader(t, 'Product')} />
                   <Stack.Screen name="price" options={flowHeader(t, 'Shelf price')} />
@@ -80,6 +84,7 @@ export default function RootLayout() {
             </View>
           </CaptureProvider>
         </ShopSessionProvider>
+        </HaulProvider>
       </TripProvider>
     </SafeAreaProvider>
   );

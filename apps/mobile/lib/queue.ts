@@ -24,6 +24,7 @@ export interface PendingObservation {
   placeAddress?: string;
   placeLat?: number;
   placeLng?: number;
+  haulItemId?: string; // haul item this scan ticked found (D-048); linked once the row exists
 }
 
 async function readQueue(): Promise<PendingObservation[]> {
@@ -148,7 +149,7 @@ export async function flush(): Promise<{ synced: number; remaining: number }> {
     }
 
     inFlight.add(it.localId);
-    const { error } = await supabase.from('observation').insert({
+    const { data: inserted, error } = await supabase.from('observation').insert({
       variant_id: it.variantId,
       retailer_id: retailerId,
       store_id: storeId,
@@ -160,12 +161,17 @@ export async function flush(): Promise<{ synced: number; remaining: number }> {
       observer_id: observerId,
       source: 'human',
       observed_on: it.observedOn,
-    });
+    }).select('id').single();
     inFlight.delete(it.localId);
     if (error) {
       stillPending.push(it);
     } else {
       synced += 1;
+      // Best-effort: point the haul item at the observation that found it. If the
+      // item hasn't synced yet this just misses; the status tick is what matters.
+      if (it.haulItemId && inserted?.id) {
+        await supabase.from('haul_item').update({ found_observation_id: inserted.id }).eq('id', it.haulItemId);
+      }
     }
   }
 

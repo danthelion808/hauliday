@@ -5,8 +5,10 @@ import { router, useFocusEffect } from 'expo-router';
 import { useTrip } from '../../lib/trip';
 import { searchVariants, listCategories, type SearchResult, type CategoryTile } from '../../lib/catalog';
 import { useOpenVariant } from '../../lib/useOpenVariant';
-import { useWatch } from '../../lib/useWatch';
-import { TripHeader, Wordmark, ProductRow, Field, Icon, Label, type IconName } from '../../lib/ui';
+import { useHaulToggle } from '../../lib/haul';
+import { getBestBuys, rankBestBuys, onlyHere, type BestBuy } from '../../lib/bestBuys';
+import { BestBuyRow } from '../../lib/BestBuyRow';
+import { TripHeader, Wordmark, ProductRow, Field, Icon, Label, Button, type IconName } from '../../lib/ui';
 import { useTokens, type, radius } from '../../lib/theme';
 
 const CATEGORY_ICON: Record<string, IconName> = {
@@ -21,11 +23,13 @@ const CATEGORY_ICON: Record<string, IconName> = {
 const sizeText = (r: SearchResult) =>
   r.variant.sizeValue ? `${r.variant.sizeValue}${r.variant.sizeUnit ?? ''}` : null;
 
-export default function CatalogueTab() {
+export default function ExploreTab() {
   const t = useTokens();
-  const { home } = useTrip();
+  const { home, dest } = useTrip();
   const openVariant = useOpenVariant();
-  const { ids, toggle } = useWatch();
+  const haulToggle = useHaulToggle();
+  const [buys, setBuys] = useState<BestBuy[] | null>(null);
+  const [showAll, setShowAll] = useState(false);
   const [query, setQuery] = useState('');
   const [categories, setCategories] = useState<CategoryTile[]>([]);
   const [results, setResults] = useState<SearchResult[]>([]);
@@ -34,8 +38,13 @@ export default function CatalogueTab() {
   useFocusEffect(
     useCallback(() => {
       void listCategories().then(setCategories);
-    }, []),
+      if (dest) void getBestBuys(dest.code, home.code, home.currency).then(setBuys);
+      else setBuys([]);
+    }, [dest, home.code, home.currency]),
   );
+
+  const best = buys ? rankBestBuys(buys) : [];
+  const only = buys ? onlyHere(buys) : [];
 
   useEffect(() => {
     const q = query.trim();
@@ -91,8 +100,8 @@ export default function CatalogueTab() {
               size={sizeText(item)}
               homePrice={item.homePrice}
               observationCount={item.observationCount}
-              watched={ids.has(item.variant.variantId)}
-              onToggleWatch={() => void toggle(item.variant.variantId)}
+              watched={haulToggle.has(item.variant.variantId)}
+              onToggleWatch={() => haulToggle.toggle(item.variant)}
               onOpen={() => void openVariant(item.variant, item.gtin)}
             />
           )}
@@ -105,8 +114,48 @@ export default function CatalogueTab() {
           columnWrapperStyle={{ gap: 10 }}
           contentContainerStyle={{ gap: 10, paddingBottom: 12 }}
           ListHeaderComponent={
-            <View style={{ marginTop: 6 }}>
-              <Label>browse</Label>
+            <View style={{ gap: 10, marginTop: 6 }}>
+              {dest ? (
+                <>
+                  <View style={styles.sectionHead}>
+                    <Label>best buys in {dest.name}</Label>
+                    {best.length > 4 ? (
+                      <Text style={[type.smallStrong, { color: t.link }]} onPress={() => setShowAll((v) => !v)}>
+                        {showAll ? 'less' : `all ${best.length}`}
+                      </Text>
+                    ) : null}
+                  </View>
+                  {buys === null ? (
+                    <ActivityIndicator color={t.hero} />
+                  ) : best.length === 0 ? (
+                    <Text style={[type.small, { color: t.ink3 }]}>
+                      No crowd prices in {dest.name} beat home yet. Scan a few and this fills up.
+                    </Text>
+                  ) : (
+                    (showAll ? best : best.slice(0, 4)).map((b) => (
+                      <BestBuyRow key={b.variant.variantId} b={b} onPress={() => void openVariant(b.variant, b.gtin)} />
+                    ))
+                  )}
+                  {only.length > 0 ? (
+                    <>
+                      <View style={styles.sectionHead}>
+                        <Label>only here</Label>
+                      </View>
+                      {only.slice(0, showAll ? only.length : 3).map((b) => (
+                        <BestBuyRow key={b.variant.variantId} b={b} onPress={() => void openVariant(b.variant, b.gtin)} />
+                      ))}
+                    </>
+                  ) : null}
+                </>
+              ) : (
+                <View style={[styles.empty, { backgroundColor: t.heroTint }]}>
+                  <Text style={[type.bodyStrong, { color: t.onHeroTint }]}>Add a trip to see what's worth buying there.</Text>
+                  <Button title="Add a trip" onPress={() => router.push('/trip-edit')} />
+                </View>
+              )}
+              <View style={[styles.sectionHead, { marginTop: 8 }]}>
+                <Label>browse</Label>
+              </View>
             </View>
           }
           renderItem={({ item }) => (
@@ -131,6 +180,8 @@ export default function CatalogueTab() {
 }
 
 const styles = StyleSheet.create({
+  sectionHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 6 },
+  empty: { borderRadius: radius.card, padding: 16, gap: 12 },
   screen: { flex: 1, paddingHorizontal: 20, paddingTop: 8, gap: 10 },
   brandRow: { paddingTop: 4 },
   // maxWidth keeps an odd last tile at half width instead of stretching across.

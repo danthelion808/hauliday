@@ -51,7 +51,7 @@ export default function Onboarding() {
       await saveProfile(user!.id, form);
       const m = marketByCode(form.country);
       if (m) setHome(m);
-      router.replace(dest ? '/(tabs)/search' : '/dest-country');
+      router.replace('/trip');
     } catch {
       setBusy(false);
     }

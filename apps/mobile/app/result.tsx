@@ -5,7 +5,7 @@ import { router } from 'expo-router';
 import { money, format } from '@hauliday/money';
 import { useCapture } from '../lib/capture';
 import { useTrip } from '../lib/trip';
-import { useWatch } from '../lib/useWatch';
+import { useHaulToggle, useHaul } from '../lib/haul';
 import { useAutoShare } from '../lib/autoShare';
 import { useShopSession } from '../lib/shopSession';
 import { ShareStrip } from '../lib/ShareStrip';
@@ -19,7 +19,8 @@ export default function Result() {
   const t = useTokens();
   const { session, clear } = useCapture();
   const { dest, home } = useTrip();
-  const { ids, toggle } = useWatch();
+  const haulToggle = useHaulToggle();
+  const haul = useHaul();
   const share = useAutoShare(dest?.code ?? null, dest?.currency ?? null);
   const { shop, addToBasket, removeFromBasket } = useShopSession();
 
@@ -88,17 +89,24 @@ export default function Result() {
 
         {share.live && variantId ? (
           <Pressable
-            onPress={() =>
-              inBasket
-                ? removeFromBasket(variantId)
-                : addToBasket({
-                    variantId,
-                    name: session.variant!.productName,
-                    shelfMinor: destShelf.amountMinor.toString(),
-                    currency: destShelf.currency,
-                    obsLocalId: null,
-                  })
-            }
+            onPress={() => {
+              // The basket and the haul move together (D-048): out of the basket
+              // means found-not-bought; back in means bought at this shelf price.
+              const ticked = share.tick ? haul.items.find((i) => i.id === share.tick!.id) : undefined;
+              if (inBasket) {
+                removeFromBasket(variantId);
+                if (ticked) haul.update(ticked.id, { status: 'found', paid: null });
+              } else {
+                addToBasket({
+                  variantId,
+                  name: session.variant!.productName,
+                  shelfMinor: destShelf.amountMinor.toString(),
+                  currency: destShelf.currency,
+                  obsLocalId: null,
+                });
+                if (ticked) haul.update(ticked.id, { status: 'bought', paid: destShelf });
+              }
+            }}
             hitSlop={8}
             accessibilityRole="button"
           >
@@ -111,6 +119,16 @@ export default function Result() {
       </ScrollView>
 
       <View style={styles.footer}>
+        {share.tick ? (
+          <View style={[styles.tick, { backgroundColor: t.heroTint }]}>
+            <Text style={[type.smallStrong, { color: t.onHeroTint, flex: 1 }]}>
+              {inBasket ? 'Ticked off your haul: bought' : 'On your haul: found, not bought'}
+            </Text>
+            <Text style={[type.smallStrong, { color: t.link }]} onPress={share.undoTick} accessibilityRole="button">
+              undo
+            </Text>
+          </View>
+        ) : null}
         {share.live ? (
           <ShareStrip state={share.state} onUndo={() => void share.undo()} />
         ) : (
@@ -119,10 +137,10 @@ export default function Result() {
         <View style={styles.row}>
           {session.variant ? (
             <Button
-              title={ids.has(session.variant.variantId) ? 'Saved' : 'Save'}
+              title={haulToggle.has(session.variant.variantId) ? 'On your haul' : 'Add to haul'}
               icon="bookmark"
               variant="ghost"
-              onPress={() => void toggle(session.variant!.variantId)}
+              onPress={() => haulToggle.toggle(session.variant!)}
               style={{ flex: 1 }}
             />
           ) : null}
@@ -138,4 +156,5 @@ const styles = StyleSheet.create({
   noFx: { flex: 1, justifyContent: 'center', alignItems: 'center', gap: 10, paddingHorizontal: 12 },
   footer: { paddingBottom: 16, paddingTop: 8, gap: 10 },
   row: { flexDirection: 'row', gap: 10 },
+  tick: { flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 999, paddingHorizontal: 16, paddingVertical: 11 },
 });

@@ -41,50 +41,45 @@ export function BrandMark({ height = 26 }: { height?: number }) {
   return <Wordmark size={Math.round(height * 0.9)} />;
 }
 
-/** Abroad/Home toggle + context strip atop the Scan/Search tabs. */
+/**
+ * Where you are, from the active trip (D-047): "Bangkok · day 2", "next trip ·
+ * Bangkok in 3 days", or home. No toggle here any more — the override lives in You.
+ */
 export function TripHeader() {
   const t = useTokens();
-  const { home, dest, mode, setMode } = useTrip();
+  const { home, mode, active, override, dest } = useTrip();
+  const day = active?.phase === 'on' ? dayOfTrip(active.trip.startsOn) : null;
+  let text: string;
+  let tone: 'now' | 'plain' = 'plain';
+  if (mode === 'abroad') {
+    tone = 'now';
+    text = active?.phase === 'on' && active.city
+      ? `${active.city.flag} ${active.city.name} · day ${day}`
+      : `${dest?.flag ?? ''} ${dest?.name ?? 'Abroad'} · travelling`;
+  } else if (active?.phase === 'upcoming' && active.city) {
+    text = `next trip · ${active.city.name} in ${active.daysUntil} day${active.daysUntil === 1 ? '' : 's'}`;
+  } else {
+    text = `${home.flag} at home in ${home.name}`;
+  }
   return (
-    <View style={{ gap: 8 }}>
-      <View style={[s.segment, { backgroundColor: t.surface2 }]}>
-        {(['abroad', 'home'] as const).map((m) => {
-          const sel = mode === m;
-          return (
-            <Pressable
-              key={m}
-              style={[s.segItem, sel && { backgroundColor: t.surface }]}
-              onPress={() => setMode(m)}
-              accessibilityRole="button"
-              accessibilityState={{ selected: sel }}
-            >
-              <Text style={[type.smallStrong, { color: sel ? t.ink : t.ink3 }]}>
-                {m === 'abroad' ? "I'm travelling" : "I'm home"}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </View>
-      {mode === 'abroad' ? (
-        <Pressable
-          style={[s.trip, { backgroundColor: t.surface }]}
-          onPress={() => router.push('/dest-country')}
-          accessibilityRole="button"
-          accessibilityLabel="Change destination"
-        >
-          <Text style={[type.smallStrong, { color: t.ink, flexShrink: 1 }]}>
-            {home.flag} {home.name} <Text style={{ color: t.link }}>→</Text> {dest?.flag ?? ''}{' '}
-            {dest?.name ?? 'Pick a destination'}
-          </Text>
-          <Text style={[type.small, { color: t.link }]}>Change</Text>
-        </Pressable>
-      ) : (
-        <View style={[s.trip, { backgroundColor: t.surface }]}>
-          <Text style={[type.smallStrong, { color: t.ink }]}>Comparing stores in {home.name}</Text>
-        </View>
-      )}
-    </View>
+    <Pressable
+      style={[s.trip, { backgroundColor: tone === 'now' ? t.hero : t.surface }]}
+      onPress={() => router.push('/trip')}
+      accessibilityRole="button"
+      accessibilityLabel="Trip"
+    >
+      <Text style={[type.smallStrong, { color: tone === 'now' ? t.onHero : t.ink, flexShrink: 1 }]}>{text}</Text>
+      <Text style={[type.small, { color: tone === 'now' ? t.onHero : t.link }]}>
+        {override !== 'auto' ? 'manual' : active ? 'trip' : 'add a trip'}
+      </Text>
+    </Pressable>
   );
+}
+
+function dayOfTrip(startsOn: string): number {
+  const now = new Date();
+  const local = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  return Math.round((Date.parse(local) - Date.parse(startsOn)) / 86400000) + 1;
 }
 
 export function Button({
@@ -199,7 +194,7 @@ export function WatchHeart({ active, onPress }: { active: boolean; onPress: () =
       onPress={onPress}
       hitSlop={12}
       accessibilityRole="button"
-      accessibilityLabel={active ? 'Remove from watchlist' : 'Add to watchlist'}
+      accessibilityLabel={active ? 'Remove from your haul' : 'Add to your haul'}
     >
       <MaterialCommunityIcons name={active ? 'bookmark' : 'bookmark-outline'} size={24} color={active ? t.hero : t.ink3} />
     </Pressable>

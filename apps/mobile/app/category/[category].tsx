@@ -5,7 +5,7 @@ import { Stack, useLocalSearchParams } from 'expo-router';
 import { useTrip } from '../../lib/trip';
 import { searchVariants, type SearchResult } from '../../lib/catalog';
 import { useOpenVariant } from '../../lib/useOpenVariant';
-import { useWatch } from '../../lib/useWatch';
+import { useHaulToggle } from '../../lib/haul';
 import { ProductRow, Segmented, Label } from '../../lib/ui';
 import { useTokens, type } from '../../lib/theme';
 
@@ -16,7 +16,7 @@ export default function CategoryPage() {
   const { category } = useLocalSearchParams<{ category: string }>();
   const { home } = useTrip();
   const openVariant = useOpenVariant();
-  const { ids, toggle } = useWatch();
+  const haulToggle = useHaulToggle();
   const [items, setItems] = useState<SearchResult[]>([]);
   const [loading, setLoading] = useState(true);
   const [groupBy, setGroupBy] = useState<GroupBy>('brand');
@@ -85,8 +85,8 @@ export default function CategoryPage() {
               size={item.variant.sizeValue ? `${item.variant.sizeValue}${item.variant.sizeUnit ?? ''}` : null}
               homePrice={item.homePrice}
               observationCount={item.observationCount}
-              watched={ids.has(item.variant.variantId)}
-              onToggleWatch={() => void toggle(item.variant.variantId)}
+              watched={haulToggle.has(item.variant.variantId)}
+              onToggleWatch={() => haulToggle.toggle(item.variant)}
               onOpen={() => void openVariant(item.variant, item.gtin)}
             />
           )}

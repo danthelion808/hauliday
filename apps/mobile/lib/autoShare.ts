@@ -3,6 +3,9 @@ import { useCapture } from './capture';
 import { useShopSession } from './shopSession';
 import { captureObservation } from './observations';
 import { removePending } from './queue';
+import { useTrip } from './trip';
+import { useHaul, type HaulStatus } from './haul';
+import { money, isCurrencyCode, type Money } from '@hauliday/money';
 
 /** Marker on the capture session: the user undid this scan's share. */
 const UNDONE = 'undone';
@@ -18,8 +21,12 @@ export type ShareState = 'off' | 'sharing' | 'shared' | 'queued' | 'undone' | 'a
 export function useAutoShare(destCode: string | null, destCurrency: string | null) {
   const { session, markShared } = useCapture();
   const { shop, addToBasket, setObsLocalId } = useShopSession();
+  const { active } = useTrip();
+  const haul = useHaul();
   const live = !!shop && !!destCode && shop.marketCode === destCode;
   const [state, setState] = useState<ShareState>(live ? 'sharing' : 'off');
+  /** The haul item this scan ticked, and what it was before (for undo). */
+  const [tick, setTick] = useState<{ id: string; prev: HaulStatus; prevPaid: Money | null } | null>(null);
   const started = useRef(false);
 
   const variant = session?.variant ?? null;
@@ -47,8 +54,18 @@ export function useAutoShare(destCode: string | null, destCurrency: string | nul
       setState('shared');
       return;
     }
+    // Auto-tick (D-048): a scan of something on the trip's haul list, inside a shop
+    // session on that trip, ticks it. It's in the basket by default, so it's
+    // bought at this shelf price; "not buying it" on the verdict drops it to found.
+    const tripId = active?.phase === 'on' ? active.trip.id : null;
+    const item = tripId ? haul.find(variant.variantId, tripId) : undefined;
+    if (item && item.status !== 'bought' && isCurrencyCode(destCurrency)) {
+      setTick({ id: item.id, prev: item.status, prevPaid: item.paid });
+      haul.update(item.id, { status: 'bought', paid: money(shelf, destCurrency) });
+    }
     setState('sharing');
     captureObservation({
+      ...(item ? { haulItemId: item.id } : {}),
       variantId: variant.variantId,
       ...(shop.retailerId
         ? { retailerId: shop.retailerId }
@@ -90,5 +107,12 @@ export function useAutoShare(destCode: string | null, destCurrency: string | nul
     }
   }
 
-  return { state, undo, live };
+  /** Undo the haul tick only (the share has its own undo). */
+  function undoTick() {
+    if (!tick) return;
+    haul.update(tick.id, { status: tick.prev, paid: tick.prevPaid });
+    setTick(null);
+  }
+
+  return { state, undo, live, tick, undoTick };
 }

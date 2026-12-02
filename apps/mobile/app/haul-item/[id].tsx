@@ -5,48 +5,31 @@ import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { fromDecimal, format, type Money } from '@hauliday/money';
 import { suggestedShelfTargets } from '@hauliday/verdict';
 import { useTrip } from '../../lib/trip';
-import { taxFreeRate, marketByCode, DESTINATION_COUNTRIES } from '../../lib/markets';
+import { taxFreeRate, marketByCode, cityById } from '../../lib/markets';
+import { useHaul, type HaulStatus } from '../../lib/haul';
 import { FX_SNAPSHOT, crossRate } from '../../lib/fxSnapshot';
-import {
-  getWatchlist,
-  getHomeEstimates,
-  setWatchlistTarget,
-  setWatchlistCountry,
-  removeWatch,
-  type WatchItem,
-  type HomeEstimates,
-} from '../../lib/catalog';
+import { getHomeEstimates, type HomeEstimates } from '../../lib/catalog';
 import { useOpenVariant } from '../../lib/useOpenVariant';
-import { Button, Card, ChannelPill, ConfidencePill, Field, Label, daysAgo, shoppers, sourceNote } from '../../lib/ui';
+import { Button, Card, ChannelPill, ConfidencePill, Field, Label, Segmented, daysAgo, shoppers, sourceNote } from '../../lib/ui';
 import { useTokens, type, radius, fonts } from '../../lib/theme';
 
-export default function WatchDetail() {
+/** One haul item (D-048): status, which trip, target, note. */
+export default function HaulItemDetail() {
   const t = useTokens();
-  const { variantId } = useLocalSearchParams<{ variantId: string }>();
-  const { home, dest } = useTrip();
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const { home, trips } = useTrip();
+  const haul = useHaul();
   const openVariant = useOpenVariant();
-  const [item, setItem] = useState<WatchItem | null>(null);
+  const item = haul.items.find((i) => i.id === id) ?? null;
   const [estimates, setEstimates] = useState<HomeEstimates | null>(null);
-  const [targetText, setTargetText] = useState('');
-  const [note, setNote] = useState('');
-  const [itemDest, setItemDest] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
+  const [targetText, setTargetText] = useState(item?.target ? targetToText(item.target) : '');
+  const [note, setNote] = useState(item?.note ?? '');
   const [saved, setSaved] = useState(false);
+  const loading = false;
+  const variantId = item?.variant.variantId;
 
   useEffect(() => {
-    (async () => {
-      const list = await getWatchlist(home.code);
-      const found = list.find((i) => i.variant.variantId === variantId) ?? null;
-      setItem(found);
-      if (found) {
-        setTargetText(found.target ? targetToText(found.target) : '');
-        setNote(found.note ?? '');
-        setItemDest(found.destCountry);
-        setEstimates(await getHomeEstimates(variantId, home.code));
-      }
-      setLoading(false);
-    })();
+    if (variantId) void getHomeEstimates(variantId, home.code).then(setEstimates);
   }, [variantId, home.code]);
 
   if (loading) {
@@ -59,43 +42,36 @@ export default function WatchDetail() {
   if (!item) {
     return (
       <SafeAreaView style={[styles.screen, { backgroundColor: t.paper }]}>
-        <Stack.Screen options={{ title: 'Watchlist' }} />
+        <Stack.Screen options={{ title: 'Haul' }} />
         <Text style={[type.body, { color: t.ink3, textAlign: 'center', marginTop: 40 }]}>
-          This item isn't on your watchlist.
+          This item isn't on your haul any more.
         </Text>
       </SafeAreaView>
     );
   }
 
-  const tripMarket = itemDest ? marketByCode(itemDest) ?? null : dest;
+  const trip = item.tripId ? trips.find((x) => x.id === item.tripId) ?? null : null;
+  const tripCity = trip ? cityById(trip.city) ?? null : null;
+  const tripMarket = tripCity ?? (item.wantIn ? marketByCode(item.wantIn) ?? null : null);
   const targetRate = tripMarket ? crossRate(tripMarket.currency, home.currency) : null;
+  const homePrice = estimates?.inStore?.price ?? estimates?.online?.price ?? null;
   const targets =
-    item.homePrice && tripMarket && targetRate
-      ? suggestedShelfTargets(item.homePrice, {
+    homePrice && tripMarket && targetRate
+      ? suggestedShelfTargets(homePrice, {
           taxFreeRate: taxFreeRate(tripMarket.code),
           rate: targetRate, // home units per dest unit
           destCurrency: tripMarket.currency,
         })
       : null;
 
-  function chooseTrip(code: string | null) {
-    setItemDest(code);
-    void setWatchlistCountry(variantId, code);
+  const it = item;
+  function saveTarget() {
+    haul.update(it.id, { target: parseTarget(targetText, home.currency), note: note.trim() || null });
+    setSaved(true);
   }
 
-  async function saveTarget() {
-    setSaving(true);
-    try {
-      const target = parseTarget(targetText, home.currency);
-      await setWatchlistTarget(variantId, target, note);
-      setSaved(true);
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  async function remove() {
-    await removeWatch(variantId);
+  function remove() {
+    haul.remove(it.id);
     router.back();
   }
 
@@ -134,12 +110,39 @@ export default function WatchDetail() {
           <EstimateLine channel="in_store" est={estimates?.inStore ?? null} />
           <EstimateLine channel="online" est={estimates?.online ?? null} />
 
-          <Label>For which trip?</Label>
+          {item.tripId ? (
+            <>
+              <Label>status</Label>
+              <Segmented<HaulStatus>
+                options={[
+                  { value: 'to_find', label: 'To find' },
+                  { value: 'found', label: 'Found' },
+                  { value: 'bought', label: 'Bought' },
+                  { value: 'skipped', label: 'Skip' },
+                ]}
+                value={item.status}
+                onChange={(s2) => haul.update(item.id, { status: s2, ...(s2 !== 'bought' ? { paid: null } : {}) })}
+              />
+              {item.paid ? (
+                <Text style={[type.mono, { color: t.ink3 }]}>bought at {format(item.paid)} · counts towards your allowance</Text>
+              ) : null}
+            </>
+          ) : null}
+
+          <Label>which trip?</Label>
           <View style={styles.chips}>
-            {DESTINATION_COUNTRIES.map((m) => (
-              <Chip key={m.code} selected={itemDest === m.code} onPress={() => chooseTrip(m.code)} label={`${m.flag} ${m.name}`} />
-            ))}
-            <Chip selected={!itemDest} onPress={() => chooseTrip(null)} label="Any trip" />
+            {trips.map((x) => {
+              const c = cityById(x.city);
+              return (
+                <Chip
+                  key={x.id}
+                  selected={item.tripId === x.id}
+                  onPress={() => haul.update(item.id, { tripId: x.id })}
+                  label={`${c?.flag ?? ''} ${c?.name ?? x.city} · ${x.startsOn.slice(5).replace('-', '/')}`}
+                />
+              );
+            })}
+            <Chip selected={!item.tripId} onPress={() => haul.update(item.id, { tripId: null, status: 'to_find', paid: null })} label="Someday" />
           </View>
 
           <Label>Your target</Label>
@@ -159,15 +162,10 @@ export default function WatchDetail() {
             onChangeText={(v) => { setNote(v); setSaved(false); }}
             placeholder="Note (optional): colour, size, who it's for…"
           />
-          <Button
-            title={saving ? 'Saving…' : saved ? 'Saved' : 'Save target'}
-            icon={saved ? 'check' : undefined}
-            onPress={() => void saveTarget()}
-            disabled={saving}
-          />
-          <Button title="Log the price you see" variant="ghost" onPress={() => void openVariant(item!.variant, item!.gtin)} />
-          <Pressable onPress={() => void remove()} hitSlop={8} accessibilityRole="button">
-            <Text style={[type.small, { color: t.danger, textAlign: 'center', paddingVertical: 12 }]}>Remove from watchlist</Text>
+          <Button title={saved ? 'Saved' : 'Save target'} icon={saved ? 'check' : undefined} onPress={saveTarget} />
+          <Button title="Log the price you see" variant="ghost" onPress={() => void openVariant(item.variant, null)} />
+          <Pressable onPress={remove} hitSlop={8} accessibilityRole="button">
+            <Text style={[type.small, { color: t.danger, textAlign: 'center', paddingVertical: 12 }]}>Remove from haul</Text>
           </Pressable>
         </ScrollView>
       </KeyboardAvoidingView>
