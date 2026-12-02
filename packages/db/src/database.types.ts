@@ -39,6 +39,97 @@ export type Database = {
                 Relationships: [
                 ];
             };
+            "haul_item": {
+                Row: {
+                    "created_at": string;
+                    "found_observation_id": string | null;
+                    "id": string;
+                    "note": string | null;
+                    "product_variant_id": string;
+                    "status": string;
+                    "target_amount_minor": number | null;
+                    "target_currency": string | null;
+                    "trip_id": string | null;
+                    "updated_at": string;
+                    "user_id": string;
+                    "want_in": string | null;
+                };
+                ComputedFields: never;
+                Insert: {
+                    "created_at"?: string;
+                    "found_observation_id"?: string | null;
+                    "id"?: string;
+                    "note"?: string | null;
+                    "product_variant_id": string;
+                    "status"?: string;
+                    "target_amount_minor"?: number | null;
+                    "target_currency"?: string | null;
+                    "trip_id"?: string | null;
+                    "updated_at"?: string;
+                    "user_id"?: string;
+                    "want_in"?: string | null;
+                };
+                Update: {
+                    "created_at"?: string;
+                    "found_observation_id"?: string | null;
+                    "id"?: string;
+                    "note"?: string | null;
+                    "product_variant_id"?: string;
+                    "status"?: string;
+                    "target_amount_minor"?: number | null;
+                    "target_currency"?: string | null;
+                    "trip_id"?: string | null;
+                    "updated_at"?: string;
+                    "user_id"?: string;
+                    "want_in"?: string | null;
+                };
+                Relationships: [
+                    {
+                        foreignKeyName: "haul_item_found_observation_id_fkey";
+                        columns: [
+                            "found_observation_id"
+                        ];
+                        isOneToOne: false;
+                        referencedRelation: "observation";
+                        referencedColumns: [
+                            "id"
+                        ];
+                    },
+                    {
+                        foreignKeyName: "haul_item_product_variant_id_fkey";
+                        columns: [
+                            "product_variant_id"
+                        ];
+                        isOneToOne: false;
+                        referencedRelation: "price_estimate_mv";
+                        referencedColumns: [
+                            "variant_id"
+                        ];
+                    },
+                    {
+                        foreignKeyName: "haul_item_product_variant_id_fkey";
+                        columns: [
+                            "product_variant_id"
+                        ];
+                        isOneToOne: false;
+                        referencedRelation: "product_variant";
+                        referencedColumns: [
+                            "id"
+                        ];
+                    },
+                    {
+                        foreignKeyName: "haul_item_trip_id_fkey";
+                        columns: [
+                            "trip_id"
+                        ];
+                        isOneToOne: false;
+                        referencedRelation: "trip";
+                        referencedColumns: [
+                            "id"
+                        ];
+                    }
+                ];
+            };
             "identifier": {
                 Row: {
                     "created_at": string;
@@ -136,6 +227,65 @@ export type Database = {
                             "id"
                         ];
                     }
+                ];
+            };
+            "market_rules": {
+                Row: {
+                    "checked_on": string | null;
+                    "home_relief_currency": string | null;
+                    "home_relief_long": number | null;
+                    "home_relief_long_min_days": number | null;
+                    "home_relief_short": number | null;
+                    "market": string;
+                    "notes": string | null;
+                    "refund_model": string | null;
+                    "source_url": string | null;
+                    "taxfree_min_currency": string | null;
+                    "taxfree_min_per_shop_day": number | null;
+                    "taxfree_min_per_trip": number | null;
+                    "taxfree_min_tax_inclusive": boolean | null;
+                    "updated_at": string;
+                    "vat_rate": number | null;
+                    "verified": boolean;
+                };
+                ComputedFields: never;
+                Insert: {
+                    "checked_on"?: string | null;
+                    "home_relief_currency"?: string | null;
+                    "home_relief_long"?: number | null;
+                    "home_relief_long_min_days"?: number | null;
+                    "home_relief_short"?: number | null;
+                    "market": string;
+                    "notes"?: string | null;
+                    "refund_model"?: string | null;
+                    "source_url"?: string | null;
+                    "taxfree_min_currency"?: string | null;
+                    "taxfree_min_per_shop_day"?: number | null;
+                    "taxfree_min_per_trip"?: number | null;
+                    "taxfree_min_tax_inclusive"?: boolean | null;
+                    "updated_at"?: string;
+                    "vat_rate"?: number | null;
+                    "verified"?: boolean;
+                };
+                Update: {
+                    "checked_on"?: string | null;
+                    "home_relief_currency"?: string | null;
+                    "home_relief_long"?: number | null;
+                    "home_relief_long_min_days"?: number | null;
+                    "home_relief_short"?: number | null;
+                    "market"?: string;
+                    "notes"?: string | null;
+                    "refund_model"?: string | null;
+                    "source_url"?: string | null;
+                    "taxfree_min_currency"?: string | null;
+                    "taxfree_min_per_shop_day"?: number | null;
+                    "taxfree_min_per_trip"?: number | null;
+                    "taxfree_min_tax_inclusive"?: boolean | null;
+                    "updated_at"?: string;
+                    "vat_rate"?: number | null;
+                    "verified"?: boolean;
+                };
+                Relationships: [
                 ];
             };
             "observation": {
@@ -531,6 +681,44 @@ export type Database = {
                             "id"
                         ];
                     }
+                ];
+            };
+            "trip": {
+                Row: {
+                    "city": string;
+                    "created_at": string;
+                    "dest_market": string;
+                    "ends_on": string;
+                    "home_market": string;
+                    "id": string;
+                    "starts_on": string;
+                    "updated_at": string;
+                    "user_id": string;
+                };
+                ComputedFields: never;
+                Insert: {
+                    "city": string;
+                    "created_at"?: string;
+                    "dest_market": string;
+                    "ends_on": string;
+                    "home_market"?: string;
+                    "id"?: string;
+                    "starts_on": string;
+                    "updated_at"?: string;
+                    "user_id"?: string;
+                };
+                Update: {
+                    "city"?: string;
+                    "created_at"?: string;
+                    "dest_market"?: string;
+                    "ends_on"?: string;
+                    "home_market"?: string;
+                    "id"?: string;
+                    "starts_on"?: string;
+                    "updated_at"?: string;
+                    "user_id"?: string;
+                };
+                Relationships: [
                 ];
             };
             "variant_equivalence": {

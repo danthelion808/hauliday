@@ -460,3 +460,51 @@ Signed off by Dani 2026-12-02.
 "Can someone bring me back X from Bangkok" came up while planning. It's a different product loop
 (two users, trust, money changing hands) and isn't built now. Revisit when scoping Iteration 4.
 Noted 2026-12-02.
+
+**D-046 · "Phase 2" in the thread is the Trips iteration; recognition keeps its roadmap slot**
+Dani's "on to Phase 2" (2026-12-02) means the second move of the signed-off next-iteration plan,
+**Trips** (city + dates + haul list), not the roadmap's Phase 2 recognition cascade. To keep the two
+apart, this is called **Iteration 2 — Trips** in the docs (`docs/plans/phase-2-trips.md`); recognition
+stays the roadmap's Phase 2 and comes after the crowd moves (D-040). A recognition plan draft exists
+on the local branch `phase-2-plan`, unapproved.
+2026-12-02
+
+**D-047 · A trip replaces the travelling/home toggle**
+`trip` (owner-only): destination market, city, start/end dates, home market. The **active trip** is the
+one whose dates include today (user's local date), else the next upcoming one; no trip means home mode.
+An upcoming trip doesn't switch you to travelling until it starts — before then the Trip tab plans it.
+The old toggle survives only as a manual override in You. Five tabs: trip · explore · scan (centre) ·
+haul · you.
+2026-12-02
+
+**D-048 · The haul list replaces the watchlist as the thing the app writes**
+`haul_item` (owner-only): a product on a trip or **Someday** (no trip), with status to_find / found /
+bought / skipped, a good-price target, and the observation that found it. M21 backfills every
+watchlist row as a Someday item (target, note and destination hint carried over); the `watchlist`
+table stays, frozen, until nothing reads it. Haul edits queue offline like observations. A plan is
+mutable by design; prices stay append-only observations (#1).
+*Auto-tick:* inside a shop session, a scan of an item on the active trip's haul marks it **found**
+and links the shared observation; counting it in the basket marks it **bought**; "not buying it"
+drops it back to found. Each tick shows a toast with undo.
+2026-12-02
+
+**D-049 · Tax-free and home-allowance thresholds live in `market_rules`, each with a verified flag**
+Public-read table, one row per market: VAT rate, tax-free minimum per shop per day and per trip
+(with currency and whether the minimum is VAT-inclusive), refund model (`instant` vs
+`departure_refund`), home relief long/short with the day threshold, and `verified`, `source_url`,
+`checked_on`. Seeded 2026-12-02: **SG** relief S$500 if away ≥2 days else S$100, days counted from
+departure day to the day before return, liquor/tobacco excluded (verified, customs.gov.sg). **JP**
+¥5,000 per shop per day excluding tax, refund after export is confirmed at departure from
+2026-11-01, 10% rate but fees unstated (unverified, MLIT page). **TH** ฿2,000 per store per day
+incl. VAT (2020 TAT page), ฿5,000 trip minimum and 7% rate unverified. Meters show a small
+"unverified" tag whenever `verified` is false. Supersedes the hard-coded table in `lib/markets.ts`.
+2026-12-02
+
+**D-050 · Explore reads live `price_estimate`, not `price_estimate_mv`**
+"Best buys" and "only here" are read-path SQL over our own ledger (#5). They call `price_estimate`
+directly rather than the materialised view because nothing refreshes the view in production yet
+(no worker is deployed — the refresh is a worker job per D-011). At 141 variants the live function
+is cheap. Savings are computed in the app with the same bundled card-FX snapshot and verdict
+package as everywhere else, so Explore and the verdict can't disagree. Switch to the view once the
+refresh worker runs.
+2026-12-02
