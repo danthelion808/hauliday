@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Text, View, StyleSheet, ScrollView, Pressable, Alert, Platform } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams, Stack } from 'expo-router';
@@ -30,6 +30,14 @@ export default function TripEdit() {
   const [nights, setNights] = useState(existing ? daysBetween(existing.startsOn, existing.endsOn) : 4);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // Trips can arrive after first render (cache, then server): fill the form once they do.
+  useEffect(() => {
+    if (!existing) return;
+    setCity(cityById(existing.city) ?? null);
+    setStartsOn(existing.startsOn);
+    setNights(daysBetween(existing.startsOn, existing.endsOn));
+  }, [existing?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const endsOn = addDays(startsOn, nights);
   const homeRules = rulesFor(home.code);

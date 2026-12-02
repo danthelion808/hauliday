@@ -79,7 +79,7 @@ export type TrustTier = 'new' | 'trusted' | 'verified' | 'flagged';
 
 export interface ProfileStats {
   contributions: number; // price observations this user has shared
-  watchlist: number; // items on their watchlist
+  watchlist: number; // items on their haul list (trips + Someday, D-048)
   tier: TrustTier; // contributor trust tier
 }
 
@@ -87,7 +87,7 @@ export interface ProfileStats {
 export async function getProfileStats(userId: string): Promise<ProfileStats> {
   const [obs, watch, trust] = await Promise.all([
     supabase.from('observation').select('id', { count: 'exact', head: true }).eq('observer_id', userId),
-    supabase.from('watchlist').select('variant_id', { count: 'exact', head: true }).eq('user_id', userId),
+    supabase.from('haul_item').select('id', { count: 'exact', head: true }).eq('user_id', userId),
     supabase.from('observer_trust').select('tier').eq('user_id', userId).maybeSingle(),
   ]);
   return {

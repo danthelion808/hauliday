@@ -200,7 +200,7 @@ function ProfileView({
         {/* Stat tiles */}
         <View style={styles.stats}>
           <Stat n={stats?.contributions ?? 0} label="contributions" />
-          <Stat n={stats?.watchlist ?? 0} label="saved" />
+          <Stat n={stats?.watchlist ?? 0} label="on haul" />
           <Stat n={tier.label} label="trust" small />
         </View>
 

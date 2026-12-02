@@ -25,7 +25,9 @@ export default function HaulTab() {
   const t = useTokens();
   const { active, home } = useTrip();
   const haul = useHaul();
-  const [view, setView] = useState<'trip' | 'someday'>(active ? 'trip' : 'someday');
+  // Default follows the trip, which may load after first render (cache, then server).
+  const [picked, setView] = useState<'trip' | 'someday' | null>(null);
+  const view = picked ?? (active ? 'trip' : 'someday');
   useFocusEffect(useCallback(() => void haul.refresh(), [haul.refresh]));
 
   const tripId = view === 'trip' ? active?.trip.id ?? null : null;

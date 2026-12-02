@@ -8,6 +8,11 @@ Each phase ends with something demonstrable on a real device.
 
 ## Where we are (2026-12-02)
 
+- **Iteration 2 — Trips — built on `phase-2-trips`** (`docs/plans/phase-2-trips.md`, D-046…D-050):
+  trips replace the travelling/home toggle, five tabs (trip · explore · scan · haul · you), haul list
+  replacing the watchlist, shop-session auto-tick, `market_rules`-driven tax-free and GST-relief meters.
+  M21–M22 local only until pushed. Iteration 1 (shop-floor loop) shipped to hauliday.app.
+
 - **Iteration 1 — the shop-floor loop — in progress** (`docs/plans/iteration-1.md`, D-040…D-045).
   Reordered ahead of Phase 2 recognition (D-040): instant verdict from the crowd's shelf price on
   scan, shop sessions with share-by-default + undo, the hd-1 price ladder, user barcode linking
